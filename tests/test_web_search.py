@@ -75,6 +75,25 @@ class WebSearchTests(unittest.TestCase):
             answer,
         )
 
+    def test_formats_comparisons_and_searches_even_when_a_term_is_known(self):
+        answer = (
+            "A multiplexer selects one of several inputs. "
+            "A decoder activates an output based on a binary input code. "
+            "MUXes route data, while decoders translate encoded inputs."
+        )
+
+        self.assertTrue(
+            should_search(
+                "Differentiate a multiplexer and a decoder",
+                "multiplexer",
+            )
+        )
+        formatted = format_search_answer(
+            "Differentiate a multiplexer and a decoder", answer
+        )
+        self.assertIn("**Comparison**", formatted)
+        self.assertIn("- A decoder activates", formatted)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -19,6 +19,9 @@ LIST_REQUEST = re.compile(
     r"\b(applications?|uses|examples?|types|kinds|ways|components|features|"
     r"advantages|disadvantages|causes|effects|steps|reasons)\b"
 )
+COMPARISON_REQUEST = re.compile(
+    r"\b(differentiate|compare|contrast|differences? between|versus|vs)\b"
+)
 
 
 class WebSearchError(Exception):
@@ -73,7 +76,9 @@ def summarize_results(query: str, results: list) -> str:
 
 
 def format_search_answer(query: str, answer: str) -> str:
-    if not LIST_REQUEST.search(normalize(query)):
+    normalized_query = normalize(query)
+    is_comparison = bool(COMPARISON_REQUEST.search(normalized_query))
+    if not LIST_REQUEST.search(normalized_query) and not is_comparison:
         return answer
     if re.search(r"(?m)^\s*(?:#{1,3}\s|[-*]\s|\d+[.)]\s)", answer):
         return answer
@@ -99,14 +104,15 @@ def format_search_answer(query: str, answer: str) -> str:
     if not points:
         return answer
 
-    query = normalize(query)
-    if re.search(r"\b(applications?|uses?)\b", query):
+    if is_comparison:
+        heading = "Comparison"
+    elif re.search(r"\b(applications?|uses?)\b", normalized_query):
         heading = "Key applications"
-    elif re.search(r"\b(types?|kinds?)\b", query):
+    elif re.search(r"\b(types?|kinds?)\b", normalized_query):
         heading = "Common types"
-    elif re.search(r"\bexamples?\b", query):
+    elif re.search(r"\bexamples?\b", normalized_query):
         heading = "Examples"
-    elif re.search(r"\bcomponents?\b", query):
+    elif re.search(r"\bcomponents?\b", normalized_query):
         heading = "Common components"
     else:
         heading = "Key points"
@@ -116,9 +122,11 @@ def format_search_answer(query: str, answer: str) -> str:
 
 
 def should_search(prompt: str, intent: str) -> bool:
+    normalized = normalize(prompt)
+    if COMPARISON_REQUEST.search(normalized):
+        return True
     if intent in {"live_time", "live_date"}:
         return False
-    normalized = normalize(prompt)
     if SEARCH_TRIGGER.search(normalized):
         return True
     if intent == "weather":

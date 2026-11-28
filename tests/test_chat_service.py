@@ -78,6 +78,20 @@ class ConversationMemoryTests(unittest.TestCase):
             "What is a nebula? I mean a nebula"
         )
 
+    def test_routes_comparisons_to_search_instead_of_one_term_definition(self):
+        for prompt in (
+            "Differentiate a multiplexer and a decoder",
+            "Differentiate a multiplexer and a flip-flop",
+        ):
+            with self.subTest(prompt=prompt), patch(
+                "apps.server.chat_service.search_web",
+                return_value=("Here is the comparison.", []),
+            ) as search:
+                response = respond_to_prompt(prompt)
+
+            self.assertEqual(response["intent"], "web_search")
+            search.assert_called_once_with(prompt)
+
     def test_answers_common_digital_electronics_topics(self):
         cases = {
             "What is a multiplexer?": "multiplexer",
