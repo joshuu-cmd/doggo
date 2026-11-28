@@ -4,11 +4,18 @@ import "./styles.css";
 type Health = {
   status: string;
   trained_intents?: number;
+  web_search_configured?: boolean;
+};
+
+type Source = {
+  title: string;
+  url: string;
 };
 
 type Message = {
   role: "user" | "assistant";
   content: string;
+  sources?: Source[];
 };
 
 const starterMessages: Message[] = [
@@ -65,17 +72,46 @@ export default function Dashboard() {
             .map((message) => message.content),
         }),
       });
+      const data: {
+        response?: unknown;
+        detail?: unknown;
+        sources?: unknown;
+      } = await result.json();
       if (!result.ok) {
-        throw new Error(`Doggo's server returned an error (${result.status}).`);
+        throw new Error(
+          typeof data.response === "string"
+            ? data.response
+            : typeof data.detail === "string"
+              ? data.detail
+              : `Doggo's server returned an error (${result.status}).`,
+        );
       }
-      const data = await result.json();
-      setMessages((current) => [...current, { role: "assistant", content: data.response }]);
+      if (typeof data.response !== "string") {
+        throw new Error("Doggo's server returned an invalid response.");
+      }
+      const sources = Array.isArray(data.sources)
+        ? data.sources.filter(
+            (source): source is Source =>
+              typeof source === "object" &&
+              source !== null &&
+              "title" in source &&
+              typeof source.title === "string" &&
+              "url" in source &&
+              typeof source.url === "string" &&
+              /^https?:\/\//.test(source.url),
+          )
+        : [];
+      const responseText = data.response;
+      setMessages((current) => [
+        ...current,
+        { role: "assistant", content: responseText, sources },
+      ]);
     } catch (error) {
       setMessages((current) => [
         ...current,
         {
           role: "assistant",
-          content: error instanceof Error && error.message.startsWith("Doggo's server")
+          content: error instanceof Error && error.name !== "TypeError"
             ? error.message
             : "I couldn't reach Doggo's server. Check that the backend is deployed, then try again.",
         },
@@ -147,7 +183,11 @@ export default function Dashboard() {
             <span className="model-chevron">⌄</span>
           </button>
           <div className="header-actions">
-            <span className="training-count">{health?.trained_intents ?? 0} intents</span>
+            <span className="training-count">
+              {health?.trained_intents ?? 0} intents
+              {health?.status === "online" &&
+                (health.web_search_configured ? " · Web search ready" : " · Add Tavily key")}
+            </span>
           </div>
         </header>
 
@@ -175,6 +215,16 @@ export default function Dashboard() {
               <div className="message-content">
                 <div className="message-author">{message.role === "assistant" ? "Doggo" : "You"}</div>
                 <div className="message-text">{message.content}</div>
+                {message.sources && message.sources.length > 0 && (
+                  <div className="message-sources">
+                    <span>Sources</span>
+                    {message.sources.map((source) => (
+                      <a key={source.url} href={source.url} target="_blank" rel="noreferrer">
+                        {source.title}
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             </article>
           ))}

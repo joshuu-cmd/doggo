@@ -301,6 +301,29 @@ button {
   overflow-wrap: anywhere;
 }
 
+.message-sources {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 14px;
+  color: #a4a4ac;
+  font-size: 12px;
+}
+
+.message-sources span {
+  font-weight: 700;
+}
+
+.message-sources a {
+  color: #9dc9ff;
+  text-decoration: none;
+}
+
+.message-sources a:hover {
+  text-decoration: underline;
+}
+
 .typing {
   display: flex;
   gap: 5px;

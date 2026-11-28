@@ -1,9 +1,9 @@
 import json
+import os
 from http.server import BaseHTTPRequestHandler
 
-from .model import CommonQuestionModel
-
-question_model = CommonQuestionModel()
+from .chat_service import question_model, respond_to_prompt
+from .web_search import WebSearchError
 
 
 class JsonHandler(BaseHTTPRequestHandler):
@@ -33,6 +33,7 @@ class HealthHandler(JsonHandler):
                 "status": "online",
                 "python": sys.version.split()[0],
                 "trained_intents": len(question_model.entries),
+                "web_search_configured": bool(os.environ.get("TAVILY_API_KEY")),
             },
         )
 
@@ -51,13 +52,13 @@ class ChatHandler(JsonHandler):
             self.respond(400, {"error": "avoid_responses must be a list of strings."})
             return
 
-        response, confidence, intent = question_model.answer(
-            payload["prompt"], avoid_responses[-8:]
-        )
-        self.respond(
-            200,
-            {"response": response, "confidence": round(confidence, 3), "intent": intent},
-        )
+        try:
+            self.respond(
+                200,
+                respond_to_prompt(payload["prompt"], avoid_responses[-8:]),
+            )
+        except WebSearchError as error:
+            self.respond(503, {"response": str(error), "intent": "web_search_error"})
 
 
 class TrainHandler(JsonHandler):
