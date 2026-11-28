@@ -19,6 +19,10 @@ RECALL_ASSISTANT = re.compile(
 SUMMARIZE_CONVERSATION = re.compile(
     r"\b(?:summarize|recap) (?:our|this) conversation|what have we talked about\b"
 )
+CORRECTION_PATTERN = re.compile(
+    r"^(?:i mean|i meant|no i mean|no i meant|what i meant was|i was asking about)\b"
+)
+QUESTION_START = re.compile(r"^(who|what|when|where|why|how|which|whose)\b")
 NAME_PATTERN = re.compile(
     r"\b(?:my name is|my name's|you can call me|call me|i go by|"
     r"i am called|i'm called|i am|i'm|benim adim|benim ismim|adim|ismim)"
@@ -132,6 +136,29 @@ def recall_from_history(
     return "You haven't said anything earlier in this chat yet."
 
 
+def correction_search_query(
+    prompt: str,
+    history: list[dict[str, str]],
+) -> str | None:
+    if not CORRECTION_PATTERN.search(normalize(prompt)):
+        return None
+    previous_question = next(
+        (
+            turn["content"]
+            for turn in reversed(history)
+            if turn["role"] == "user"
+            and (
+                turn["content"].strip().endswith("?")
+                or QUESTION_START.search(normalize(turn["content"]))
+            )
+        ),
+        None,
+    )
+    if not previous_question:
+        return None
+    return f"{previous_question} {prompt}"[:500]
+
+
 def respond_to_prompt(
     prompt: str,
     avoid_responses: list[str] | None = None,
@@ -155,6 +182,17 @@ def respond_to_prompt(
             "response": recalled_response,
             "confidence": 1.0,
             "intent": "conversation_recall",
+            "user_name": user_name,
+        }
+
+    corrected_query = correction_search_query(prompt, conversation_history)
+    if corrected_query:
+        response, sources = search_web(corrected_query)
+        return {
+            "response": response,
+            "confidence": 1.0,
+            "intent": "web_search",
+            "sources": sources,
             "user_name": user_name,
         }
 

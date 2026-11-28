@@ -222,11 +222,17 @@ class CommonQuestionModel:
             ], avoid_responses), 1.0, "live_time"
         if (
             text in {"date", "the date", "today", "today date", "current date", "what date",
-                     "what date is it", "what date is today", "today s date", "what day is today",
+                     "what date is it", "what date is today", "what is the date",
+                     "what is the date today", "what day is today", "what day is it",
+                     "today s date", "what is today", "whats the date", "whats todays date",
                      "bugunun tarihi", "hangi gun"}
-            or re.search(r"\b(what date|current date|today s date|what day is today|bugunun tarihi|hangi gun)\b", text)
+            or re.search(
+                r"\b(what (?:is )?(?:the )?date|current date|what date|today s date|"
+                r"what day is (?:it|today)|what is today|bugunun tarihi|hangi gun)\b",
+                text,
+            )
             or (
-                has_fuzzy_token(text, ("date", "today", "day"))
+                has_fuzzy_token(text, ("today", "day"))
                 and (
                     len(text.split()) <= 2
                     or max(

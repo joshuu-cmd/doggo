@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 
-from apps.server.chat_service import respond_to_prompt
+from apps.server.chat_service import question_model, respond_to_prompt
 
 
 class ConversationMemoryTests(unittest.TestCase):
@@ -52,6 +53,37 @@ class ConversationMemoryTests(unittest.TestCase):
         )
 
         self.assertIn("I adopted a dog named Miso.", response["response"])
+
+    def test_logic_gate_question_is_not_misclassified_as_the_date(self):
+        _, _, intent = question_model.answer("What is a logic gate?")
+        self.assertNotEqual(intent, "live_date")
+
+        with patch(
+            "apps.server.chat_service.search_web",
+            return_value=("A logic gate processes binary inputs.", []),
+        ) as search:
+            response = respond_to_prompt("What is a logic gate?")
+
+        self.assertEqual(response["intent"], "web_search")
+        search.assert_called_once_with("What is a logic gate?")
+
+    def test_searches_a_correction_using_the_previous_question(self):
+        with patch(
+            "apps.server.chat_service.search_web",
+            return_value=("A logic gate processes binary inputs.", []),
+        ) as search:
+            response = respond_to_prompt(
+                "I mean a logic gate",
+                conversation_history=[
+                    {"role": "user", "content": "What is a logic gate?"},
+                    {"role": "assistant", "content": "Today is Saturday."},
+                ],
+            )
+
+        self.assertEqual(response["intent"], "web_search")
+        search.assert_called_once_with(
+            "What is a logic gate? I mean a logic gate"
+        )
 
 
 if __name__ == "__main__":
