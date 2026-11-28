@@ -415,26 +415,73 @@ button {
   overflow-wrap: anywhere;
 }
 
-.message-sources {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
-  margin-top: 14px;
-  color: #a4a4ac;
-  font-size: 12px;
+.message-row.assistant .message-text {
+  white-space: normal;
 }
 
-.message-sources span {
-  font-weight: 700;
+.message-text p {
+  margin: 0 0 0.9em;
 }
 
-.message-sources a {
+.message-text p:last-child {
+  margin-bottom: 0;
+}
+
+.message-text h3 {
+  margin: 1.1em 0 0.5em;
+  color: #f7f7f8;
+  font-size: 1.08em;
+  line-height: 1.4;
+}
+
+.message-text ul,
+.message-text ol {
+  margin: 0.35em 0 0.9em;
+  padding-left: 1.5em;
+}
+
+.message-text li + li {
+  margin-top: 0.35em;
+}
+
+.message-text blockquote {
+  margin: 0.8em 0;
+  border-left: 3px solid #555;
+  color: #b8b8bf;
+  padding-left: 1em;
+}
+
+.message-text code {
+  border-radius: 5px;
+  background: #383838;
+  color: #f0f0f3;
+  padding: 0.12em 0.35em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.message-text pre {
+  overflow-x: auto;
+  margin: 0.8em 0;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  background: #191919;
+  padding: 14px;
+}
+
+.message-text pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 0.88em;
+}
+
+.message-text a {
   color: #9dc9ff;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.message-sources a:hover {
+.message-text a:hover {
   text-decoration: underline;
 }
 

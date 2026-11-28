@@ -115,6 +115,123 @@ function createConversationId() {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+function renderInline(text: string) {
+  const tokens = text.split(
+    /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*|_[^_]+_|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g,
+  );
+  return tokens.map((token, index) => {
+    if (token.startsWith("**") && token.endsWith("**")) {
+      return <strong key={index}>{token.slice(2, -2)}</strong>;
+    }
+    if (token.startsWith("__") && token.endsWith("__")) {
+      return <strong key={index}>{token.slice(2, -2)}</strong>;
+    }
+    if (token.startsWith("`") && token.endsWith("`")) {
+      return <code key={index}>{token.slice(1, -1)}</code>;
+    }
+    if (token.startsWith("*") && token.endsWith("*")) {
+      return <em key={index}>{token.slice(1, -1)}</em>;
+    }
+    if (token.startsWith("_") && token.endsWith("_")) {
+      return <em key={index}>{token.slice(1, -1)}</em>;
+    }
+    const link = token.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+    if (link) {
+      return (
+        <a key={index} href={link[2]} target="_blank" rel="noreferrer">
+          {link[1]}
+        </a>
+      );
+    }
+    return token;
+  });
+}
+
+function FormattedMessage({ content }: { content: string }) {
+  const blocks = content.trim().split(/\n\s*\n/).filter(Boolean);
+
+  return (
+    <>
+      {blocks.map((block, blockIndex) => {
+        const code = block.match(/^```[^\n]*\n?([\s\S]*?)```$/);
+        if (code) {
+          return (
+            <pre key={blockIndex}>
+              <code>{code[1]}</code>
+            </pre>
+          );
+        }
+
+        const lines = block.split("\n");
+        const heading = lines[0].match(/^(#{1,3})\s+(.+)$/);
+        if (heading && lines.length === 1) {
+          return <h3 key={blockIndex}>{renderInline(heading[2])}</h3>;
+        }
+
+        const unorderedItems = lines.map((line) => line.match(/^\s*[-*+]\s+(.+)$/));
+        if (unorderedItems.every(Boolean)) {
+          return (
+            <ul key={blockIndex}>
+              {unorderedItems.map((item, index) => (
+                <li key={index}>{renderInline(item![1])}</li>
+              ))}
+            </ul>
+          );
+        }
+
+        const orderedItems = lines.map((line) => line.match(/^\s*\d+[.)]\s+(.+)$/));
+        if (orderedItems.every(Boolean)) {
+          return (
+            <ol key={blockIndex}>
+              {orderedItems.map((item, index) => (
+                <li key={index}>{renderInline(item![1])}</li>
+              ))}
+            </ol>
+          );
+        }
+
+        const quoteLines = lines.map((line) => line.match(/^\s*>\s?(.*)$/));
+        if (quoteLines.every(Boolean)) {
+          return (
+            <blockquote key={blockIndex}>
+              {quoteLines.map((line, index) => (
+                <span key={index}>
+                  {renderInline(line![1])}
+                  {index < quoteLines.length - 1 && <br />}
+                </span>
+              ))}
+            </blockquote>
+          );
+        }
+
+        if (lines.length === 1) {
+          const paragraphs = block.split(/(?<=[.!?])\s+/);
+          if (paragraphs.length > 2) {
+            const groups = [];
+            for (let index = 0; index < paragraphs.length; index += 2) {
+              groups.push(paragraphs.slice(index, index + 2).join(" "));
+            }
+            return groups.map((paragraph, index) => (
+              <p key={`${blockIndex}-${index}`}>{renderInline(paragraph)}</p>
+            ));
+          }
+        }
+
+        return (
+          <p key={blockIndex}>
+            {lines.map((line, index) => (
+              <span key={index}>
+                {renderInline(line)}
+                {index < lines.length - 1 && <br />}
+              </span>
+            ))}
+          </p>
+        );
+      })}
+    </>
+  );
+}
+
 const suggestions = [
   "What can you do?",
   "What time is it?",
@@ -478,17 +595,13 @@ export default function Dashboard() {
               </div>
               <div className="message-content">
                 <div className="message-author">{message.role === "assistant" ? "Doggo" : "You"}</div>
-                <div className="message-text">{message.content}</div>
-                {message.sources && message.sources.length > 0 && (
-                  <div className="message-sources">
-                    <span>Sources</span>
-                    {message.sources.map((source) => (
-                      <a key={source.url} href={source.url} target="_blank" rel="noreferrer">
-                        {source.title}
-                      </a>
-                    ))}
-                  </div>
-                )}
+                <div className="message-text">
+                  {message.role === "assistant" ? (
+                    <FormattedMessage content={message.content} />
+                  ) : (
+                    message.content
+                  )}
+                </div>
                 {message.role === "assistant" && (
                   <button
                     type="button"
