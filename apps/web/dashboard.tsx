@@ -334,6 +334,10 @@ export default function Dashboard() {
             .filter((message) => message.role === "assistant")
             .slice(-8)
             .map((message) => message.content),
+          conversation_history: messages.slice(-40).map(({ role, content }) => ({
+            role,
+            content: content.slice(-4000),
+          })),
         }),
       });
       const data: {

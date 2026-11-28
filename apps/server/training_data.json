@@ -45,6 +45,16 @@
     ]
   },
   {
+    "intent": "wellbeing_update",
+    "examples": ["i'm fine", "i am fine", "i'm good", "i am good", "i'm okay", "i am okay", "doing well", "pretty good", "not bad", "great thanks", "i feel good"],
+    "response": "Glad to hear you're doing well!",
+    "responses": [
+      "Glad to hear you're doing well!",
+      "That's good to hear! How's your day going?",
+      "Nice! Hope the rest of your day goes well."
+    ]
+  },
+  {
     "intent": "help",
     "examples": ["help", "what can you do", "your capabilities", "how do you work", "bana yardım et", "ne yapabilirsin"],
     "response": "I can answer greetings, common questions, the live date and time, basic unit conversions, and everyday advice. I can also explain how to use this app. For broader tasks, I will ask for more detail.",

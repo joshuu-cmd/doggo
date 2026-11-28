@@ -1,6 +1,7 @@
 import sys
 import os
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
@@ -13,10 +14,19 @@ app = FastAPI(title="Doggo AI Studio")
 DIST_DIR = Path(__file__).resolve().parents[2] / "dist"
 
 
+class ConversationTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=4000)
+
+
 class ChatRequest(BaseModel):
     prompt: str
     avoid_responses: list[str] = Field(default_factory=list)
     user_name: str | None = None
+    conversation_history: list[ConversationTurn] = Field(
+        default_factory=list,
+        max_length=40,
+    )
 
 
 @app.get("/api/health")
@@ -36,6 +46,7 @@ def chat(request: ChatRequest):
             request.prompt.strip(),
             request.avoid_responses,
             request.user_name,
+            [turn.model_dump() for turn in request.conversation_history],
         )
     except WebSearchError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error

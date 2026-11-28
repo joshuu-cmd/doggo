@@ -57,10 +57,34 @@ class ChatHandler(JsonHandler):
             self.respond(400, {"error": "user_name must be a string."})
             return
 
+        conversation_history = payload.get("conversation_history", [])
+        if (
+            not isinstance(conversation_history, list)
+            or len(conversation_history) > 40
+            or not all(
+                isinstance(turn, dict)
+                and isinstance(turn.get("role"), str)
+                and turn.get("role") in {"user", "assistant"}
+                and isinstance(turn.get("content"), str)
+                and len(turn["content"]) <= 4000
+                for turn in conversation_history
+            )
+        ):
+            self.respond(
+                400,
+                {"error": "conversation_history must contain up to 40 valid chat messages."},
+            )
+            return
+
         try:
             self.respond(
                 200,
-                respond_to_prompt(payload["prompt"], avoid_responses[-8:], user_name),
+                respond_to_prompt(
+                    payload["prompt"],
+                    avoid_responses[-8:],
+                    user_name,
+                    conversation_history,
+                ),
             )
         except WebSearchError as error:
             self.respond(503, {"response": str(error), "intent": "web_search_error"})
