@@ -196,6 +196,7 @@ button {
   align-items: center;
   padding: 0 18px;
   border-bottom: 1px solid transparent;
+  position: relative;
 }
 
 .model-picker {
@@ -213,6 +214,39 @@ button {
 .model-chevron {
   color: #9a9a9a;
   font-size: 15px;
+}
+
+.model-menu {
+  position: absolute;
+  top: 48px;
+  left: 58px;
+  width: 190px;
+  padding: 6px;
+  border: 1px solid #3a3a3a;
+  border-radius: 12px;
+  background: #292929;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+  z-index: 10;
+}
+
+.model-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #ececf1;
+  padding: 0 10px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.model-menu button:hover,
+.model-menu button.selected {
+  background: #353535;
 }
 
 .header-actions {
@@ -234,20 +268,51 @@ button {
   scrollbar-color: #555 transparent;
 }
 
+.empty-state {
+  min-height: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 48px;
+}
+
+.empty-mark {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border: 1px solid #454545;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
+}
+
+.empty-state h1 {
+  margin: 0 0 28px;
+  color: #f7f7f8;
+  font-size: clamp(26px, 4vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
 .suggestions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 8px 0 28px 48px;
+  gap: 10px;
+  width: min(620px, 100%);
+  margin: 0;
 }
 
 .suggestions button {
-  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
   border: 1px solid #3a3a3a;
   border-radius: 12px;
   background: #292929;
   color: #dfe0e5;
-  padding: 8px 12px;
+  padding: 10px 14px;
   text-align: left;
   font-size: 13px;
 }
@@ -255,6 +320,18 @@ button {
 .suggestions button:hover {
   background: #323232;
   border-color: #4a4a4a;
+}
+
+.suggestion-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 8px;
+  background: #383838;
+  color: #b8b8bf;
+  font-size: 16px;
 }
 
 .message-row {
@@ -266,7 +343,33 @@ button {
 }
 
 .message-row.user {
-  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 34px;
+  justify-items: end;
+}
+
+.message-row.user .avatar {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.message-row.user .message-content {
+  grid-column: 1;
+  grid-row: 1;
+  max-width: min(70%, 620px);
+  margin-left: auto;
+  text-align: right;
+}
+
+.message-row.user .message-author {
+  text-align: right;
+}
+
+.message-row.user .message-text {
+  display: inline-block;
+  border-radius: 18px 18px 4px 18px;
+  background: #3a3a3a;
+  padding: 10px 14px;
+  text-align: left;
 }
 
 .avatar {
@@ -324,6 +427,28 @@ button {
   text-decoration: underline;
 }
 
+.copy-message {
+  margin-top: 10px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #85858d;
+  opacity: 0;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+
+.message-row:hover .copy-message,
+.copy-message:focus-visible {
+  opacity: 1;
+}
+
+.copy-message:hover {
+  background: #333;
+  color: #dfe0e5;
+}
+
 .typing {
   display: flex;
   gap: 5px;
@@ -364,6 +489,23 @@ button {
   background: #2f2f2f;
   padding: 8px 8px 8px 18px;
   box-shadow: 0 5px 18px rgba(0, 0, 0, 0.12);
+}
+
+.attach-button {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  margin-bottom: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #cfcfd4;
+  font-size: 24px;
+  line-height: 38px;
+}
+
+.attach-button:hover {
+  background: #3a3a3a;
 }
 
 .composer:focus-within {
@@ -469,6 +611,14 @@ button {
   .message-row {
     grid-template-columns: 30px minmax(0, 1fr);
     gap: 10px;
+  }
+
+  .message-row.user {
+    grid-template-columns: minmax(0, 1fr) 30px;
+  }
+
+  .message-row.user .message-content {
+    max-width: 84%;
   }
 
   .avatar {

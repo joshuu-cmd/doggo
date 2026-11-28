@@ -18,9 +18,7 @@ type Message = {
   sources?: Source[];
 };
 
-const starterMessages: Message[] = [
-  { role: "assistant", content: "Hello! What would you like to talk about?" },
-];
+const starterMessages: Message[] = [];
 
 const suggestions = [
   "What can you do?",
@@ -36,6 +34,8 @@ export default function Dashboard() {
   const [userName, setUserName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [modelMenuOpen, setModelMenuOpen] = useState(false);
+  const [selectedModel, setSelectedModel] = useState("Doggo");
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -138,6 +138,11 @@ export default function Dashboard() {
     setMessages(starterMessages);
     setPrompt("");
     setUserName(null);
+    setModelMenuOpen(false);
+  }
+
+  async function copyMessage(content: string) {
+    await navigator.clipboard?.writeText(content);
   }
 
   return (
@@ -162,7 +167,7 @@ export default function Dashboard() {
           <p className="history-label">Today</p>
           <button className="history-item active">
             <span className="history-dot"></span>
-            <span>New conversation</span>
+            <span>Current conversation</span>
           </button>
         </nav>
 
@@ -185,10 +190,34 @@ export default function Dashboard() {
           <button className="icon-button menu-button" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
             ☰
           </button>
-          <button className="model-picker">
-            <span>Doggo</span>
+          <button
+            className="model-picker"
+            onClick={() => setModelMenuOpen((open) => !open)}
+            aria-expanded={modelMenuOpen}
+            aria-haspopup="menu"
+          >
+            <span>{selectedModel}</span>
             <span className="model-chevron">⌄</span>
           </button>
+          {modelMenuOpen && (
+            <div className="model-menu" role="menu">
+              {["Doggo", "Doggo Fast"].map((model) => (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={selectedModel === model ? "selected" : ""}
+                  key={model}
+                  onClick={() => {
+                    setSelectedModel(model);
+                    setModelMenuOpen(false);
+                  }}
+                >
+                  <span>{model}</span>
+                  {selectedModel === model && <span aria-hidden="true">✓</span>}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="header-actions">
             <span className="training-count">
               {health?.trained_intents ?? 0} intents
@@ -199,17 +228,30 @@ export default function Dashboard() {
         </header>
 
         <section className="conversation" aria-live="polite">
-          {messages.length === 1 && (
-            <div className="suggestions" aria-label="Suggested questions">
-              {suggestions.map((suggestion) => (
-                <button
-                  type="button"
-                  key={suggestion}
-                  onClick={() => setPrompt(suggestion)}
-                >
-                  {suggestion}
-                </button>
-              ))}
+          {messages.length === 0 && !busy && (
+            <div className="empty-state">
+              <img className="empty-mark" src="/doggo-logo.png" alt="" />
+              <h1>What can I help with?</h1>
+              <div className="suggestions" aria-label="Suggested questions">
+                {suggestions.map((suggestion) => (
+                  <button
+                    type="button"
+                    key={suggestion}
+                    onClick={() => setPrompt(suggestion)}
+                  >
+                    <span className="suggestion-icon" aria-hidden="true">
+                      {suggestion === "What can you do?"
+                        ? "✦"
+                        : suggestion === "What time is it?"
+                          ? "◷"
+                          : suggestion === "Convert 10 km to miles"
+                            ? "↗"
+                            : "◇"}
+                    </span>
+                    <span>{suggestion}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           {messages.map((message, index) => (
@@ -231,6 +273,17 @@ export default function Dashboard() {
                       </a>
                     ))}
                   </div>
+                )}
+                {message.role === "assistant" && (
+                  <button
+                    type="button"
+                    className="copy-message"
+                    onClick={() => void copyMessage(message.content)}
+                    aria-label="Copy message"
+                    title="Copy"
+                  >
+                    ⧉
+                  </button>
                 )}
               </div>
             </article>
@@ -254,6 +307,9 @@ export default function Dashboard() {
 
         <footer className="composer-area">
           <form className="composer" onSubmit={submit}>
+            <button className="attach-button" type="button" aria-label="Attach file" title="Attach file">
+              +
+            </button>
             <textarea
               value={prompt}
               onChange={(event) => setPrompt(event.target.value)}
@@ -271,7 +327,7 @@ export default function Dashboard() {
               ↑
             </button>
           </form>
-          <p className="disclaimer">Doggo can make mistakes. Check important information. Powerd by <a>jj</a> developers</p>
+          <p className="disclaimer">Doggo can make mistakes. Check important information.</p>
         </footer>
       </main>
     </div>

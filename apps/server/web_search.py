@@ -17,6 +17,53 @@ class WebSearchError(Exception):
     pass
 
 
+def summarize_results(query: str, results: list) -> str:
+    query_terms = set(normalize(query).split()) - {
+        "a", "an", "and", "are", "for", "how", "is", "of", "on", "the", "to",
+        "what", "when", "where", "which", "who", "why",
+    }
+    candidates = []
+    seen = set()
+
+    for result_index, item in enumerate(results[:5]):
+        if not isinstance(item, dict) or not isinstance(item.get("content"), str):
+            continue
+        content = re.sub(r"\s+", " ", item["content"]).strip()
+        for sentence_index, sentence in enumerate(re.split(r"(?<=[.!?])\s+", content)):
+            sentence = sentence.strip()
+            normalized = normalize(sentence)
+            if len(sentence) < 30 or normalized in seen:
+                continue
+            seen.add(normalized)
+            sentence_terms = set(normalized.split())
+            score = len(query_terms & sentence_terms) / max(len(query_terms), 1)
+            candidates.append((score, result_index, sentence_index, sentence))
+
+    if not candidates:
+        return "I couldn't find useful details in the search results."
+
+    ranked = sorted(candidates, key=lambda candidate: (-candidate[0], candidate[1], candidate[2]))
+    best_score = ranked[0][0]
+    relevant = (
+        [candidate for candidate in ranked if candidate[0] >= best_score * 0.75]
+        if best_score
+        else ranked[:3]
+    )
+    selected = []
+    total_length = 0
+    for _, _, _, sentence in relevant:
+        if len(selected) == 3:
+            break
+        if total_length + len(sentence) > 650:
+            continue
+        selected.append(sentence)
+        total_length += len(sentence)
+
+    if not selected:
+        return "I couldn't find a concise summary in the search results."
+    return "Here’s a quick summary:\n\n" + " ".join(selected)
+
+
 def should_search(prompt: str, intent: str) -> bool:
     if intent in {"live_time", "live_date"}:
         return False
@@ -86,13 +133,6 @@ def search_web(query: str) -> tuple[str, list[dict[str, str]]]:
     if isinstance(answer, str) and answer.strip():
         response = answer.strip()
     else:
-        snippets = [
-            str(item.get("content", "")).strip()
-            for item in raw_results[:3]
-            if isinstance(item, dict) and item.get("content")
-        ] if isinstance(raw_results, list) else []
-        if not snippets:
-            return "I couldn't find useful web results for that query.", sources
-        response = "Here's what I found:\n\n" + "\n\n".join(snippets)
+        response = summarize_results(query, raw_results if isinstance(raw_results, list) else [])
 
     return response, sources
