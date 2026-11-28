@@ -32,7 +32,10 @@ export default function Dashboard() {
 
   useEffect(() => {
     fetch("/api/health")
-      .then((result) => result.json())
+      .then((result) => {
+        if (!result.ok) throw new Error(`Health check failed (${result.status})`);
+        return result.json();
+      })
       .then(setHealth)
       .catch(() => setHealth({ status: "offline" }));
   }, []);
@@ -116,7 +119,13 @@ export default function Dashboard() {
 
         <div className="sidebar-footer">
           <span className={`status-dot ${health?.status === "online" ? "online" : ""}`}></span>
-          <span>{health?.status === "online" ? "Doggo is online" : "Checking server..."}</span>
+          <span>
+            {health === null
+              ? "Checking server..."
+              : health.status === "online"
+                ? "Doggo is online"
+                : "Backend unavailable — check /api/health"}
+          </span>
         </div>
       </aside>
 
