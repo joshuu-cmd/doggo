@@ -16,6 +16,47 @@ def normalize(text: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", text))
 
 
+def token_similarity(left: str, right: str) -> float:
+    if left == right:
+        return 1.0
+    shortest = min(len(left), len(right))
+    if shortest < 3:
+        return 0.0
+    score = SequenceMatcher(None, left, right).ratio()
+    threshold = 0.82 if shortest == 3 else 0.74 if shortest == 4 else 0.70
+    return score if score >= threshold else 0.0
+
+
+def has_fuzzy_token(text: str, words: tuple[str, ...]) -> bool:
+    return any(token_similarity(token, word) >= 0.74 for token in text.split() for word in words)
+
+
+def question_similarity(text: str, example: str) -> float:
+    if text == example:
+        return 1.0
+    text_words = text.split()
+    example_words = example.split()
+    if not text_words or not example_words:
+        return 0.0
+
+    text_coverage = sum(
+        max(token_similarity(word, candidate) for candidate in example_words)
+        for word in text_words
+    ) / len(text_words)
+    example_coverage = sum(
+        max(token_similarity(word, candidate) for candidate in text_words)
+        for word in example_words
+    ) / len(example_words)
+    if text_coverage + example_coverage:
+        token_score = 2 * text_coverage * example_coverage / (text_coverage + example_coverage)
+    else:
+        token_score = 0.0
+
+    ordered_score = SequenceMatcher(None, text, example).ratio()
+    unordered_score = SequenceMatcher(None, sorted(text_words), sorted(example_words)).ratio()
+    return max(ordered_score, unordered_score * 0.92, token_score * 0.95)
+
+
 class CommonQuestionModel:
     def __init__(self, data_path: Optional[Path] = None) -> None:
         self.data_path = data_path or Path(__file__).with_name("training_data.json")
@@ -76,6 +117,16 @@ class CommonQuestionModel:
                      "what is the time", "tell me the time", "whats the time",
                      "whats the current time", "saat kac"}
             or re.search(r"\b(what time|current time|tell me the time|saat kac)\b", text)
+            or (
+                has_fuzzy_token(text, ("time",))
+                and (
+                    len(text.split()) <= 2
+                    or max(
+                        question_similarity(text, normalize(example))
+                        for example in ("what time is it", "what is the time", "tell me the time")
+                    ) >= 0.50
+                )
+            )
         ):
             time = now.strftime("%I:%M %p")
             return self.choose_response("live_time", [
@@ -88,6 +139,16 @@ class CommonQuestionModel:
                      "what date is it", "what date is today", "today s date", "what day is today",
                      "bugunun tarihi", "hangi gun"}
             or re.search(r"\b(what date|current date|today s date|what day is today|bugunun tarihi|hangi gun)\b", text)
+            or (
+                has_fuzzy_token(text, ("date", "today", "day"))
+                and (
+                    len(text.split()) <= 2
+                    or max(
+                        question_similarity(text, normalize(example))
+                        for example in ("what is the date", "what date is today", "what day is today")
+                    ) >= 0.50
+                )
+            )
         ):
             date = now.strftime("%A, %B %d, %Y")
             return self.choose_response("live_date", [
@@ -137,14 +198,12 @@ class CommonQuestionModel:
         for entry in self.entries:
             scores = []
             for example in entry["examples"]:
-                if text == example:
-                    scores.append(1.0)
-                elif len(example) >= 4 and re.search(rf"\b{re.escape(example)}\b", text):
+                if len(example) >= 4 and re.search(rf"\b{re.escape(example)}\b", text):
                     scores.append(0.92)
                 elif len(text) >= 4 and re.search(rf"\b{re.escape(text)}\b", example):
                     scores.append(0.92)
                 else:
-                    scores.append(SequenceMatcher(None, text, example).ratio())
+                    scores.append(question_similarity(text, example))
             score = max(scores)
             if score > best_score or (score == best_score and score == 1.0):
                 best_entry = entry
