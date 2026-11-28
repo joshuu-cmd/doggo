@@ -185,17 +185,6 @@ def respond_to_prompt(
             "user_name": user_name,
         }
 
-    corrected_query = correction_search_query(prompt, conversation_history)
-    if corrected_query:
-        response, sources = search_web(corrected_query)
-        return {
-            "response": response,
-            "confidence": 1.0,
-            "intent": "web_search",
-            "sources": sources,
-            "user_name": user_name,
-        }
-
     response, confidence, intent = question_model.answer(prompt, avoid_responses)
     if intent == "user_name_question":
         if user_name:
@@ -206,6 +195,21 @@ def respond_to_prompt(
             "response": response,
             "confidence": 1.0,
             "intent": intent,
+            "user_name": user_name,
+        }
+
+    corrected_query = (
+        correction_search_query(prompt, conversation_history)
+        if intent == "unknown"
+        else None
+    )
+    if corrected_query:
+        response, sources = search_web(corrected_query)
+        return {
+            "response": response,
+            "confidence": 1.0,
+            "intent": "web_search",
+            "sources": sources,
             "user_name": user_name,
         }
 

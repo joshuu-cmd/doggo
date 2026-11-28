@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from apps.server.chat_service import question_model, respond_to_prompt
+from apps.server.chat_service import respond_to_prompt
 
 
 class ConversationMemoryTests(unittest.TestCase):
@@ -54,36 +54,49 @@ class ConversationMemoryTests(unittest.TestCase):
 
         self.assertIn("I adopted a dog named Miso.", response["response"])
 
-    def test_logic_gate_question_is_not_misclassified_as_the_date(self):
-        _, _, intent = question_model.answer("What is a logic gate?")
-        self.assertNotEqual(intent, "live_date")
+    def test_logic_gate_question_uses_its_trained_answer(self):
+        response = respond_to_prompt("What is a logic gate?")
 
-        with patch(
-            "apps.server.chat_service.search_web",
-            return_value=("A logic gate processes binary inputs.", []),
-        ) as search:
-            response = respond_to_prompt("What is a logic gate?")
-
-        self.assertEqual(response["intent"], "web_search")
-        search.assert_called_once_with("What is a logic gate?")
+        self.assertEqual(response["intent"], "logic_gates")
+        self.assertIn("Boolean operation", response["response"])
 
     def test_searches_a_correction_using_the_previous_question(self):
         with patch(
             "apps.server.chat_service.search_web",
-            return_value=("A logic gate processes binary inputs.", []),
+            return_value=("A nebula is a cloud of gas and dust.", []),
         ) as search:
             response = respond_to_prompt(
-                "I mean a logic gate",
+                "I mean a nebula",
                 conversation_history=[
-                    {"role": "user", "content": "What is a logic gate?"},
+                    {"role": "user", "content": "What is a nebula?"},
                     {"role": "assistant", "content": "Today is Saturday."},
                 ],
             )
 
         self.assertEqual(response["intent"], "web_search")
         search.assert_called_once_with(
-            "What is a logic gate? I mean a logic gate"
+            "What is a nebula? I mean a nebula"
         )
+
+    def test_answers_common_digital_electronics_topics(self):
+        cases = {
+            "What is a multiplexer?": "multiplexer",
+            "What is a demultiplexer?": "demultiplexer",
+            "Explain a demultplexer": "demultiplexer",
+            "What is a flip flop?": "flip_flop",
+            "Name the types of adders": "adder_types",
+            "Explain a half adder": "half_adder",
+            "What does a full adder do?": "full_adder",
+            "Name binary subtractor types": "subtractor_types",
+            "Explain a half subtractor": "half_subtractor",
+            "What is a full subtractor?": "full_subtractor",
+            "Name digital logic components": "digital_electronics",
+        }
+        for prompt, expected_intent in cases.items():
+            with self.subTest(prompt=prompt):
+                response = respond_to_prompt(prompt)
+                self.assertEqual(response["intent"], expected_intent)
+                self.assertTrue(response["response"])
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@
     ]
   },
   {
-    "intent": "name",
+    "intent": "assistant_identity",
     "examples": ["what is your name", "what should i call you", "who are you", "your name", "adın ne", "senin adın"],
     "response": "I'm Doggo, your local AI assistant.",
     "responses": [
@@ -108,6 +108,76 @@
     "intent": "definition",
     "examples": ["what does ai mean", "what is artificial intelligence", "define machine learning", "what is a chatbot"],
     "response": "Artificial intelligence is software designed to perform tasks associated with human intelligence, such as recognizing patterns or producing answers. A chatbot is an interface that lets users interact with it through conversation."
+  },
+  {
+    "intent": "digital_electronics",
+    "examples": ["what is digital electronics", "explain digital electronics", "digital electronics basics", "what are digital circuits", "what is a digital circuit", "digital circuit components", "name digital logic components", "how do digital circuits work"],
+    "response": "Digital electronics represents information with discrete logic levels, usually binary 0 and 1. Common building blocks include:\n\n- Logic gates: AND, OR, NOT, NAND, NOR, XOR, and XNOR\n- Data routing: multiplexers and demultiplexers\n- Arithmetic: half/full adders and subtractors\n- State and storage: flip-flops, registers, and counters\n- Larger systems: processors, memory, and finite-state machines\n\nCombinational circuits compute from current inputs; sequential circuits also use stored state, usually synchronized by a clock."
+  },
+  {
+    "intent": "logic_gates",
+    "examples": ["what is a logic gate", "explain logic gates", "name the basic logic gates", "what are digital logic gates", "what does an and gate do", "what is xor", "logic gate definition"],
+    "response": "A logic gate performs a Boolean operation on binary inputs and produces a binary output. The common gates are AND, OR, and NOT; NAND, NOR, XOR, and XNOR are also widely used. Gates combine to build arithmetic units, control logic, memory, and processors."
+  },
+  {
+    "intent": "multiplexer",
+    "examples": ["what is a multiplexer", "what does a mux do", "explain mux", "multiplexer definition", "how does a multiplexer work", "multiplexer circuit", "what is a mux"],
+    "response": "A multiplexer (MUX) selects one of several input signals and forwards it to a single output. Its select lines choose the input: a MUX with n select lines can select among 2^n inputs. MUXes are used for data routing and input selection."
+  },
+  {
+    "intent": "demultiplexer",
+    "examples": ["what is a demultiplexer", "what does a demux do", "explain demultiplexer", "demultplexer", "demultiplexer definition", "how does a demultiplexer work", "what is a demux"],
+    "response": "A demultiplexer (DEMUX) takes one input and routes it to one of several outputs, chosen by its select lines. It reverses the basic routing direction of a MUX and is useful for distributing data to a selected destination."
+  },
+  {
+    "intent": "flip_flop",
+    "examples": ["what is a flip flop", "what are flip flops", "explain flip-flops", "flipflop definition", "what does a d flip flop do", "types of flip flops", "what is a flip-flop"],
+    "response": "A flip-flop is a clock-controlled sequential circuit that stores one bit of state. Common types are SR, D, JK, and T flip-flops. They are used to build registers, counters, and other digital memory."
+  },
+  {
+    "intent": "adder_types",
+    "examples": ["what types of adders are there", "name the types of binary adders", "what is a binary adder", "what are adders in digital electronics", "adder circuit types", "how does binary addition work in circuits"],
+    "response": "Adders are combinational circuits for binary addition. The basic types are half adders and full adders; larger designs include ripple-carry, carry-lookahead, and carry-select adders. They are used in arithmetic logic units and processors."
+  },
+  {
+    "intent": "half_adder",
+    "examples": ["what is a half adder", "explain half adder", "half adder truth table", "how does a half adder work"],
+    "response": "A half adder adds two bits, A and B. It produces Sum = A XOR B and Carry = A AND B. It has no carry-in input, so it cannot by itself add a carry from a previous bit position."
+  },
+  {
+    "intent": "full_adder",
+    "examples": ["what is a full adder", "explain full adder", "full adder truth table", "how does a full adder work"],
+    "response": "A full adder adds A, B, and a carry-in (Cin). Its outputs are Sum = A XOR B XOR Cin and Carry-out = (A AND B) OR (Cin AND (A XOR B)). Full adders can be chained to add multi-bit binary numbers."
+  },
+  {
+    "intent": "subtractor_types",
+    "examples": ["what types of subtractors are there", "name the types of binary subtractors", "what is a binary subtractor", "what are subtractors in digital electronics", "subtractor circuit types", "how does binary subtraction work in circuits"],
+    "response": "Binary subtractors compute the difference between binary values and may produce a borrow. The basic types are half subtractors and full subtractors; multi-bit subtraction can be built by chaining full subtractor stages or using adders with two's-complement arithmetic."
+  },
+  {
+    "intent": "half_subtractor",
+    "examples": ["what is a half subtractor", "explain half subtractor", "half subtractor truth table", "how does a half subtractor work"],
+    "response": "A half subtractor computes A minus B. It produces Difference = A XOR B and Borrow = NOT A AND B. It has no borrow-in input."
+  },
+  {
+    "intent": "full_subtractor",
+    "examples": ["what is a full subtractor", "explain full subtractor", "full subtractor truth table", "how does a full subtractor work"],
+    "response": "A full subtractor computes A minus B minus a borrow-in (Bin). It produces Difference = A XOR B XOR Bin and a borrow-out that accounts for all three inputs. Full subtractors can be chained for multi-bit subtraction."
+  },
+  {
+    "intent": "combinational_sequential",
+    "examples": ["difference between combinational and sequential circuits", "what is a combinational circuit", "what is a sequential circuit", "combinational vs sequential logic", "does a sequential circuit have memory"],
+    "response": "A combinational circuit's output depends only on its current inputs; examples include adders and multiplexers. A sequential circuit's output also depends on stored state, typically held in flip-flops and updated by a clock; registers and counters are examples."
+  },
+  {
+    "intent": "registers_counters",
+    "examples": ["what is a register in digital electronics", "what is a counter circuit", "how do registers work", "what are digital counters", "difference between register and counter"],
+    "response": "A register is a group of flip-flops that stores a multi-bit value, often with a shared clock. A counter is a sequential circuit that changes its stored value through a defined sequence, commonly increasing or decreasing on clock pulses."
+  },
+  {
+    "intent": "adc_dac",
+    "examples": ["what is an adc", "what is a dac", "difference between adc and dac", "analog to digital converter", "digital to analog converter", "what does an adc do"],
+    "response": "An ADC (analog-to-digital converter) samples an analog signal and represents it as digital values. A DAC (digital-to-analog converter) turns digital values into an analog signal. They connect digital systems with real-world signals such as sound, temperature, and voltage."
   },
   {
     "intent": "conversion_help",
