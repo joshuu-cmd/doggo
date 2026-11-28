@@ -1,0 +1,200 @@
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import "./styles.css";
+
+type Health = {
+  status: string;
+  trained_intents?: number;
+};
+
+type Message = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+const starterMessages: Message[] = [
+  { role: "assistant", content: "Hello! What would you like to talk about?" },
+];
+
+const suggestions = [
+  "What can you do?",
+  "What time is it?",
+  "Convert 10 km to miles",
+  "Give me productivity tips",
+];
+
+export default function Dashboard() {
+  const [health, setHealth] = useState<Health | null>(null);
+  const [prompt, setPrompt] = useState("");
+  const [messages, setMessages] = useState<Message[]>(starterMessages);
+  const [busy, setBusy] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    fetch("/api/health")
+      .then((result) => result.json())
+      .then(setHealth)
+      .catch(() => setHealth({ status: "offline" }));
+  }, []);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, busy]);
+
+  async function submit(event?: FormEvent) {
+    event?.preventDefault();
+    const text = prompt.trim();
+    if (!text || busy) return;
+
+    setPrompt("");
+    setMessages((current) => [...current, { role: "user", content: text }]);
+    setBusy(true);
+
+    try {
+      const result = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: text }),
+      });
+      if (!result.ok) throw new Error("Request failed");
+      const data = await result.json();
+      setMessages((current) => [...current, { role: "assistant", content: data.response }]);
+    } catch {
+      setMessages((current) => [
+        ...current,
+        { role: "assistant", content: "I couldn't reach the server. Please try again." },
+      ]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      submit();
+    }
+  }
+
+  function startNewChat() {
+    setMessages(starterMessages);
+    setPrompt("");
+  }
+
+  return (
+    <div className="app-shell">
+      <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
+        <div className="sidebar-top">
+          <button className="brand" onClick={startNewChat} aria-label="Start new chat">
+            <img className="brand-mark" src="/doggo-logo.png" alt="" />
+            <span>Doggo AI</span>
+          </button>
+          <button className="icon-button sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close menu">
+            ×
+          </button>
+        </div>
+
+        <button className="new-chat" onClick={startNewChat}>
+          <span className="plus">+</span>
+          <span>New chat</span>
+        </button>
+
+        <nav className="chat-history" aria-label="Chat history">
+          <p className="history-label">Today</p>
+          <button className="history-item active">
+            <span className="history-dot"></span>
+            <span>New conversation</span>
+          </button>
+        </nav>
+
+        <div className="sidebar-footer">
+          <span className={`status-dot ${health?.status === "online" ? "online" : ""}`}></span>
+          <span>{health?.status === "online" ? "Doggo is online" : "Checking server..."}</span>
+        </div>
+      </aside>
+
+      {sidebarOpen && <button className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-label="Close menu" />}
+
+      <main className="chat-page">
+        <header className="chat-header">
+          <button className="icon-button menu-button" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
+            ☰
+          </button>
+          <button className="model-picker">
+            <span>Doggo</span>
+            <span className="model-chevron">⌄</span>
+          </button>
+          <div className="header-actions">
+            <span className="training-count">{health?.trained_intents ?? 0} intents</span>
+          </div>
+        </header>
+
+        <section className="conversation" aria-live="polite">
+          {messages.length === 1 && (
+            <div className="suggestions" aria-label="Suggested questions">
+              {suggestions.map((suggestion) => (
+                <button
+                  type="button"
+                  key={suggestion}
+                  onClick={() => setPrompt(suggestion)}
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          )}
+          {messages.map((message, index) => (
+            <article className={`message-row ${message.role}`} key={`${message.role}-${index}`}>
+              <div className="avatar" aria-hidden="true">
+                {message.role === "assistant" ? (
+                  <img src="/doggo-logo.png" alt="" />
+                ) : "You"}
+              </div>
+              <div className="message-content">
+                <div className="message-author">{message.role === "assistant" ? "Doggo" : "You"}</div>
+                <div className="message-text">{message.content}</div>
+              </div>
+            </article>
+          ))}
+
+          {busy && (
+            <article className="message-row assistant">
+              <div className="avatar" aria-hidden="true">
+                <img src="/doggo-logo.png" alt="" />
+              </div>
+              <div className="message-content">
+                <div className="message-author">Doggo</div>
+                <div className="typing" aria-label="Doggo is thinking">
+                  <span></span><span></span><span></span>
+                </div>
+              </div>
+            </article>
+          )}
+          <div ref={endRef}></div>
+        </section>
+
+        <footer className="composer-area">
+          <form className="composer" onSubmit={submit}>
+            <textarea
+              value={prompt}
+              onChange={(event) => setPrompt(event.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Message Doggo..."
+              rows={1}
+              aria-label="Message Doggo"
+            />
+            <button
+              className="send-button"
+              type="submit"
+              disabled={busy || !prompt.trim()}
+              aria-label="Send message"
+            >
+              ↑
+            </button>
+          </form>
+          <p className="disclaimer">Doggo can make mistakes. Check important information.</p>
+        </footer>
+      </main>
+    </div>
+  );
+}

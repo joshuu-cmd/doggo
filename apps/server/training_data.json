@@ -1,0 +1,142 @@
+[
+  {
+    "intent": "greeting",
+    "examples": ["hello", "hi", "hey", "good morning", "good afternoon", "good evening", "howdy", "guten morgen", "bonjour", "hola", "ciao", "selam", "merhaba"],
+    "response": "Hello! How can I help you today?"
+  },
+  {
+    "intent": "turkish_greeting",
+    "examples": ["merhaba", "selam", "iyi gunler", "nasilsin", "günaydın", "iyi akşamlar"],
+    "response": "Merhaba! Bugün size nasıl yardımcı olabilirim?"
+  },
+  {
+    "intent": "name",
+    "examples": ["what is your name", "what should i call you", "who are you", "your name", "adın ne", "senin adın"],
+    "response": "I'm Doggo, your local AI assistant."
+  },
+  {
+    "intent": "how_are_you",
+    "examples": ["how are you", "how you doing", "how's it going", "are you ok", "nasilsin", "iyi misin"],
+    "response": "I'm doing well, thank you! How are you?"
+  },
+  {
+    "intent": "help",
+    "examples": ["help", "what can you do", "your capabilities", "how do you work", "bana yardım et", "ne yapabilirsin"],
+    "response": "I can answer greetings, common questions, the live date and time, basic unit conversions, and everyday advice. I can also explain how to use this app. For broader tasks, I will ask for more detail."
+  },
+  {
+    "intent": "app_usage",
+    "examples": ["how do i use this app", "how does doggo work", "what can i ask you", "show me examples", "bu uygulama nasil kullanilir", "nasil sohbete baslarim"],
+    "response": "Type a question into the message box and press Enter or the send arrow. You can try greetings, “What time is it?”, “What date is today?”, unit conversions, trivia, or everyday questions."
+  },
+  {
+    "intent": "language_preference",
+    "examples": ["speak to me in turkish", "answer in turkish", "use turkish", "turkce konus", "can you answer in english", "change language"],
+    "response": "I support a small set of English and Turkish phrases. Ask in English or Turkish, and I will use the matching response where available."
+  },
+  {
+    "intent": "productivity",
+    "examples": ["help me be productive", "productivity tips", "how should i plan my day", "make a daily schedule", "gorevleri nasil planlarim"],
+    "response": "Start by choosing three priorities, schedule focused work in time blocks, add short breaks, and leave 15–20 minutes for unexpected tasks. Recheck your priorities at the end of the day."
+  },
+  {
+    "intent": "recipe",
+    "examples": ["give me an easy recipe", "what should i cook", "simple dinner idea", "easy meal"],
+    "response": "Try a quick chicken or chickpea bowl: cook rice, add grilled protein or chickpeas, then mix in vegetables and a sauce of yogurt, lemon, and herbs."
+  },
+  {
+    "intent": "definition",
+    "examples": ["what does ai mean", "what is artificial intelligence", "define machine learning", "what is a chatbot"],
+    "response": "Artificial intelligence is software designed to perform tasks associated with human intelligence, such as recognizing patterns or producing answers. A chatbot is an interface that lets users interact with it through conversation."
+  },
+  {
+    "intent": "conversion_help",
+    "examples": ["convert units", "how do unit conversions work", "convert kilometers to miles", "convert celsius to fahrenheit", "convert pounds to kilograms"],
+    "response": "You can ask questions such as “Convert 10 kilometers to miles,” “Convert 20 Celsius to Fahrenheit,” or “Convert 100 pounds to kilograms.”"
+  },
+  {
+    "intent": "reminder",
+    "examples": ["set a reminder", "remind me later", "create a reminder", "bana hatirlat", "schedule a task"],
+    "response": "I can help plan the reminder, but this local version cannot send notifications or store scheduled alerts yet."
+  },
+  {
+    "intent": "clarification",
+    "examples": ["i need help", "can you help", "something", "it", "that", "bir sey", "yardim"],
+    "response": "Could you tell me a little more about what you want? For example, are you asking for information, a conversion, productivity advice, or help using Doggo?"
+  },
+  {
+    "intent": "thanks",
+    "examples": ["thank you", "thanks", "thanks a lot", "much appreciated", "tesekkurler", "tesekkur ederim", "merci", "gracias"],
+    "response": "You're welcome!"
+  },
+  {
+    "intent": "goodbye",
+    "examples": ["bye", "goodbye", "see you", "talk later", "have a good day", "gorusuruz", "hoşça kal"],
+    "response": "Goodbye! Come back whenever you need help."
+  },
+  {
+    "intent": "yes",
+    "examples": ["yes", "yeah", "yep", "sure", "correct", "evet"],
+    "response": "Great!"
+  },
+  {
+    "intent": "no",
+    "examples": ["no", "nope", "not really", "incorrect", "hayır"],
+    "response": "Okay, tell me what you would like instead."
+  },
+  {
+    "intent": "where_from",
+    "examples": ["where are you from", "where do you live", "nerelisin", "nerede yaşıyorsun"],
+    "response": "I'm a software assistant running on this website's server."
+  },
+  {
+    "intent": "meaning_of_life",
+    "examples": ["what is the meaning of life", "why are we here", "life meaning"],
+    "response": "People give life meaning in many ways: relationships, curiosity, creativity, and kindness are some common answers."
+  },
+  {
+    "intent": "2_plus_2",
+    "examples": ["what is 2 plus 2", "calculate 2 plus 2", "2 + 2", "two plus two"],
+    "response": "2 + 2 equals 4."
+  },
+  {
+    "intent": "capital_france",
+    "examples": ["what is the capital of france", "france capital", "capital city of france"],
+    "response": "The capital of France is Paris."
+  },
+  {
+    "intent": "capital_turkey",
+    "examples": ["what is the capital of turkey", "turkey capital", "capital city of turkey", "türkiye'nin başkenti"],
+    "response": "The capital of Turkey is Ankara."
+  },
+  {
+    "intent": "weather",
+    "examples": ["what is the weather", "what's the weather", "weather today", "is it raining", "hava durumu"],
+    "response": "I don't have live weather access yet. Please check a local weather service or provide a forecast API."
+  },
+  {
+    "intent": "time",
+    "examples": ["what time is it", "current time", "tell me the time", "saat kaç"],
+    "response": "I do not keep a live clock in this basic setup."
+  },
+  {
+    "intent": "joke",
+    "examples": ["tell me a joke", "make me laugh", "say something funny", "bana bir espri yap"],
+    "response": "Why did the dog bring a laptop to the park? It wanted to surf the web!"
+  },
+  {
+    "intent": "password",
+    "examples": ["how should i make a password", "strong password tips", "create a secure password"],
+    "response": "Use a long, unique passphrase, avoid personal information, and use a password manager. Never share your password."
+  },
+  {
+    "intent": "learning",
+    "examples": ["how can i learn ai", "teach me artificial intelligence", "how do i start machine learning"],
+    "response": "Start with Python, basic statistics, linear algebra, and small projects. Then learn a framework such as PyTorch or scikit-learn."
+  },
+  {
+    "intent": "language_support",
+    "examples": ["what languages do you speak", "can you speak turkish", "can you speak french", "language support"],
+    "response": "This basic assistant has a small selection of English, Turkish, Spanish, French, German, and Italian examples. I am not fluent in every language."
+  }
+]
