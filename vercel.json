@@ -3,7 +3,7 @@
   "buildCommand": "npm run build",
   "functions": {
     "apps/server/main.py": {
-      "includeFiles": ["apps/server/training_data.json"]
+      "includeFiles": "apps/server/training_data.json"
     }
   }
 }
