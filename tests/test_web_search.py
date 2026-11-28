@@ -1,7 +1,11 @@
 import unittest
 
 from apps.server.chat_service import respond_to_prompt
-from apps.server.web_search import should_search, summarize_results
+from apps.server.web_search import (
+    format_search_answer,
+    should_search,
+    summarize_results,
+)
 
 
 class WebSearchTests(unittest.TestCase):
@@ -46,6 +50,30 @@ class WebSearchTests(unittest.TestCase):
     def test_searches_unknown_information_requests(self):
         self.assertTrue(should_search("Who is the current president?", "unknown"))
         self.assertTrue(should_search("Tell me about the latest space mission", "unknown"))
+
+    def test_formats_plain_list_answers_into_markdown(self):
+        answer = (
+            "Refraction has many applications in optics. "
+            "Eyeglasses bend light to correct vision. "
+            "Cameras use lenses to focus light. "
+            "Microscopes magnify small objects."
+        )
+
+        formatted = format_search_answer(
+            "What are the applications of refraction?", answer
+        )
+
+        self.assertIn("**Key applications**", formatted)
+        self.assertIn("- Eyeglasses bend light", formatted)
+        self.assertIn("- Microscopes magnify", formatted)
+
+    def test_preserves_answers_that_are_already_structured(self):
+        answer = "Common uses:\n\n- Eyeglasses\n- Cameras"
+
+        self.assertEqual(
+            format_search_answer("What are the applications?", answer),
+            answer,
+        )
 
 
 if __name__ == "__main__":

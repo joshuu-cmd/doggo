@@ -15,6 +15,10 @@ INFORMATION_REQUEST = re.compile(
     r"^\s*(who|what|when|where|why|how|which|whose)\b|"
     r"\b(tell me about|explain|define|describe|give me (information|details) about)\b"
 )
+LIST_REQUEST = re.compile(
+    r"\b(applications?|uses|examples?|types|kinds|ways|components|features|"
+    r"advantages|disadvantages|causes|effects|steps|reasons)\b"
+)
 
 
 class WebSearchError(Exception):
@@ -66,6 +70,49 @@ def summarize_results(query: str, results: list) -> str:
     if not selected:
         return "I couldn't find a concise summary in the search results."
     return "Here’s a quick summary:\n\n" + " ".join(selected)
+
+
+def format_search_answer(query: str, answer: str) -> str:
+    if not LIST_REQUEST.search(normalize(query)):
+        return answer
+    if re.search(r"(?m)^\s*(?:#{1,3}\s|[-*]\s|\d+[.)]\s)", answer):
+        return answer
+
+    paragraphs = [paragraph.strip() for paragraph in re.split(r"\n\s*\n", answer) if paragraph.strip()]
+    if not paragraphs:
+        return answer
+
+    if len(paragraphs) == 1:
+        sentences = re.split(r"(?<=[.!?])\s+", paragraphs[0])
+        if len(sentences) < 3:
+            return answer
+        introduction = sentences[0]
+        points = sentences[1:]
+    else:
+        introduction = paragraphs[0]
+        points = [
+            sentence
+            for paragraph in paragraphs[1:]
+            for sentence in re.split(r"(?<=[.!?])\s+", paragraph)
+        ]
+
+    if not points:
+        return answer
+
+    query = normalize(query)
+    if re.search(r"\b(applications?|uses?)\b", query):
+        heading = "Key applications"
+    elif re.search(r"\b(types?|kinds?)\b", query):
+        heading = "Common types"
+    elif re.search(r"\bexamples?\b", query):
+        heading = "Examples"
+    elif re.search(r"\bcomponents?\b", query):
+        heading = "Common components"
+    else:
+        heading = "Key points"
+    return f"{introduction}\n\n**{heading}**\n\n" + "\n".join(
+        f"- {point.strip()}" for point in points if point.strip()
+    )
 
 
 def should_search(prompt: str, intent: str) -> bool:
@@ -149,4 +196,4 @@ def search_web(query: str) -> tuple[str, list[dict[str, str]]]:
     else:
         response = summarize_results(query, raw_results if isinstance(raw_results, list) else [])
 
-    return response, sources
+    return format_search_answer(query, response), sources
