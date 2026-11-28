@@ -5,6 +5,9 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
+h3{
+  margin: 5px;
+}
 
 * {
   box-sizing: border-box;
