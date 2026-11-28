@@ -44,7 +44,16 @@ class ChatHandler(JsonHandler):
             self.respond(400, {"error": "A string prompt is required."})
             return
 
-        response, confidence, intent = question_model.answer(payload["prompt"])
+        avoid_responses = payload.get("avoid_responses", [])
+        if not isinstance(avoid_responses, list) or not all(
+            isinstance(response, str) for response in avoid_responses
+        ):
+            self.respond(400, {"error": "avoid_responses must be a list of strings."})
+            return
+
+        response, confidence, intent = question_model.answer(
+            payload["prompt"], avoid_responses[-8:]
+        )
         self.respond(
             200,
             {"response": response, "confidence": round(confidence, 3), "intent": intent},

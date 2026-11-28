@@ -3,7 +3,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .model import CommonQuestionModel
 
@@ -14,6 +14,7 @@ question_model = CommonQuestionModel()
 
 class ChatRequest(BaseModel):
     prompt: str
+    avoid_responses: list[str] = Field(default_factory=list)
 
 
 @app.get("/api/health")
@@ -28,7 +29,7 @@ def health():
 @app.post("/api/chat")
 def chat(request: ChatRequest):
     prompt = request.prompt.strip()
-    response, confidence, intent = question_model.answer(prompt)
+    response, confidence, intent = question_model.answer(prompt, request.avoid_responses)
     return {"response": response, "confidence": round(confidence, 3), "intent": intent}
 
 

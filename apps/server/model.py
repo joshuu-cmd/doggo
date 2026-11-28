@@ -1,4 +1,5 @@
 import json
+import random
 import re
 import unicodedata
 from difflib import SequenceMatcher
@@ -19,6 +20,7 @@ class CommonQuestionModel:
     def __init__(self, data_path: Optional[Path] = None) -> None:
         self.data_path = data_path or Path(__file__).with_name("training_data.json")
         self.entries = []
+        self.last_responses = {}
         self.train()
 
     def train(self) -> int:
@@ -29,10 +31,41 @@ class CommonQuestionModel:
         for entry in data:
             examples = [normalize(example) for example in entry["examples"]]
             examples.append(normalize(entry["intent"].replace("_", " ")))
-            self.entries.append({"intent": entry["intent"], "examples": examples, "response": entry["response"]})
+            responses = entry.get("responses", [entry["response"]])
+            if (
+                not isinstance(responses, list)
+                or not responses
+                or not all(isinstance(response, str) for response in responses)
+            ):
+                raise ValueError(f"Intent {entry['intent']!r} must have one or more text responses.")
+            self.entries.append({
+                "intent": entry["intent"],
+                "examples": examples,
+                "responses": responses,
+            })
         return len(self.entries)
 
-    def answer(self, prompt: str) -> tuple[str, float, str]:
+    def choose_response(
+        self,
+        intent: str,
+        responses: list[str],
+        avoid_responses: Optional[list[str]] = None,
+    ) -> str:
+        previous = self.last_responses.get(intent)
+        avoided = set(avoid_responses or [])
+        choices = [
+            response for response in responses
+            if response != previous and response not in avoided
+        ]
+        if not choices:
+            choices = [response for response in responses if response not in avoided] or responses
+        response = random.choice(choices)
+        self.last_responses[intent] = response
+        return response
+
+    def answer(
+        self, prompt: str, avoid_responses: Optional[list[str]] = None
+    ) -> tuple[str, float, str]:
         text = normalize(prompt)
         if not text:
             return "Please enter a question.", 0.0, "empty"
@@ -44,25 +77,43 @@ class CommonQuestionModel:
                      "whats the current time", "saat kac"}
             or re.search(r"\b(what time|current time|tell me the time|saat kac)\b", text)
         ):
-            return f"It is {now.strftime('%I:%M %p')} in your server's local timezone ({now.tzname()}).", 1.0, "live_time"
+            time = now.strftime("%I:%M %p")
+            return self.choose_response("live_time", [
+                f"It's {time} in your server's local time ({now.tzname()}).",
+                f"The time is {time} where the server is running ({now.tzname()}).",
+                f"Right now, it's {time} in the server's timezone ({now.tzname()}).",
+            ], avoid_responses), 1.0, "live_time"
         if (
             text in {"date", "the date", "today", "today date", "current date", "what date",
                      "what date is it", "what date is today", "today s date", "what day is today",
                      "bugunun tarihi", "hangi gun"}
             or re.search(r"\b(what date|current date|today s date|what day is today|bugunun tarihi|hangi gun)\b", text)
         ):
-            return f"Today is {now.strftime('%A, %B %d, %Y')}.", 1.0, "live_date"
+            date = now.strftime("%A, %B %d, %Y")
+            return self.choose_response("live_date", [
+                f"Today is {date}.",
+                f"It's {date} today.",
+                f"The date today is {date}.",
+            ], avoid_responses), 1.0, "live_date"
 
         celsius_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:degrees?\s*)?(celsius|c)\b", text)
         if celsius_match:
             value = float(celsius_match.group(1))
             fahrenheit = value * 9 / 5 + 32
-            return f"{value:g} degrees Celsius is {fahrenheit:g} degrees Fahrenheit.", 1.0, "temperature_conversion"
+            return self.choose_response("temperature_conversion", [
+                f"{value:g}°C is {fahrenheit:g}°F.",
+                f"That’s {fahrenheit:g}°F in Fahrenheit.",
+                f"{value:g} degrees Celsius converts to {fahrenheit:g} degrees Fahrenheit.",
+            ], avoid_responses), 1.0, "temperature_conversion"
         fahrenheit_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:degrees?\s*)?(fahrenheit|f)\b", text)
         if fahrenheit_match:
             value = float(fahrenheit_match.group(1))
             celsius = (value - 32) * 5 / 9
-            return f"{value:g} degrees Fahrenheit is {celsius:g} degrees Celsius.", 1.0, "temperature_conversion"
+            return self.choose_response("temperature_conversion", [
+                f"{value:g}°F is {celsius:g}°C.",
+                f"That’s {celsius:g}°C in Celsius.",
+                f"{value:g} degrees Fahrenheit converts to {celsius:g} degrees Celsius.",
+            ], avoid_responses), 1.0, "temperature_conversion"
 
         conversions = (
             (r"(\d+(?:\.\d+)?)\s*(km|kilometers)\b", 0.621371, "km", "miles"),
@@ -75,7 +126,11 @@ class CommonQuestionModel:
             if match:
                 value = float(match.group(1))
                 result = value * factor
-                return f"{value:g} {source_unit} is approximately {result:.2f} {target_unit}.", 1.0, "unit_conversion"
+                return self.choose_response("unit_conversion", [
+                    f"{value:g} {source_unit} is about {result:.2f} {target_unit}.",
+                    f"That comes to approximately {result:.2f} {target_unit}.",
+                    f"{value:g} {source_unit} converts to roughly {result:.2f} {target_unit}.",
+                ], avoid_responses), 1.0, "unit_conversion"
 
         best_entry = None
         best_score = 0.0
@@ -96,9 +151,15 @@ class CommonQuestionModel:
                 best_score = score
 
         if best_entry is not None and best_score >= 0.58:
-            return best_entry["response"], best_score, best_entry["intent"]
+            return self.choose_response(
+                best_entry["intent"], best_entry["responses"], avoid_responses
+            ), best_score, best_entry["intent"]
         return (
-            "I’m not sure how to answer that yet. Try asking a common question or greeting.",
+            self.choose_response("unknown", [
+                "I’m not quite sure about that one yet. Could you try asking another way?",
+                "I don't know that one just yet. Give me a little more detail and I'll try to help.",
+                "I'm still learning about that. Try a greeting, a common question, or a unit conversion.",
+            ], avoid_responses),
             best_score,
             "unknown",
         )

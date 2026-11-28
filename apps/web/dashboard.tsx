@@ -57,7 +57,13 @@ export default function Dashboard() {
       const result = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: text }),
+        body: JSON.stringify({
+          prompt: text,
+          avoid_responses: messages
+            .filter((message) => message.role === "assistant")
+            .slice(-8)
+            .map((message) => message.content),
+        }),
       });
       if (!result.ok) {
         throw new Error(`Doggo's server returned an error (${result.status}).`);
