@@ -2,7 +2,6 @@ import json
 import random
 import re
 import unicodedata
-from difflib import SequenceMatcher
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -10,6 +9,23 @@ from typing import Optional
 
 def normalize(text: str) -> str:
     text = unicodedata.normalize("NFKC", text).lower()
+    substitutions = (
+        (r"\bwhat['’]?s\b", "what is"),
+        (r"\bwho['’]?s\b", "who is"),
+        (r"\bhow['’]?s\b", "how is"),
+        (r"\bit['’]?s\b", "it is"),
+        (r"\bi['’]?m\b", "i am"),
+        (r"\byou['’]?re\b", "you are"),
+        (r"\bur\b", "your"),
+        (r"\bu\b", "you"),
+        (r"\br\b", "are"),
+        (r"\bpls\b", "please"),
+        (r"\bplz\b", "please"),
+        (r"\bthx\b", "thanks"),
+        (r"\bgud\b", "good"),
+    )
+    for pattern, replacement in substitutions:
+        text = re.sub(pattern, replacement, text)
     replacements = str.maketrans({"ı": "i", "İ": "i", "ğ": "g", "Ğ": "g", "ü": "u", "Ü": "u",
                                   "ş": "s", "Ş": "s", "ö": "o", "Ö": "o", "ç": "c", "Ç": "c"})
     text = text.translate(replacements)
@@ -22,9 +38,36 @@ def token_similarity(left: str, right: str) -> float:
     shortest = min(len(left), len(right))
     if shortest < 3:
         return 0.0
-    score = SequenceMatcher(None, left, right).ratio()
-    threshold = 0.82 if shortest == 3 else 0.74 if shortest == 4 else 0.70
-    return score if score >= threshold else 0.0
+
+    distances = [[0] * (len(right) + 1) for _ in range(len(left) + 1)]
+    for i in range(len(left) + 1):
+        distances[i][0] = i
+    for j in range(len(right) + 1):
+        distances[0][j] = j
+    for i in range(1, len(left) + 1):
+        for j in range(1, len(right) + 1):
+            cost = 0 if left[i - 1] == right[j - 1] else 1
+            distances[i][j] = min(
+                distances[i - 1][j] + 1,
+                distances[i][j - 1] + 1,
+                distances[i - 1][j - 1] + cost,
+            )
+            if (
+                i > 1
+                and j > 1
+                and left[i - 1] == right[j - 2]
+                and left[i - 2] == right[j - 1]
+            ):
+                distances[i][j] = min(
+                    distances[i][j], distances[i - 2][j - 2] + cost
+                )
+
+    distance = distances[-1][-1]
+    if distance == 1:
+        return 0.9
+    if distance == 2 and shortest >= 7:
+        return 0.8
+    return 0.0
 
 
 def has_fuzzy_token(text: str, words: tuple[str, ...]) -> bool:
@@ -39,25 +82,46 @@ def question_similarity(text: str, example: str) -> float:
     if not text_words or not example_words:
         return 0.0
 
+    function_words = {
+        "a", "an", "the", "is", "are", "am", "i", "you", "we", "it", "of",
+        "to", "do", "does", "can", "what", "who", "how", "please", "me", "my",
+        "your", "today", "tell", "could", "would", "should",
+    }
+
+    def weight(word: str) -> float:
+        if word in function_words:
+            return 0.15
+        if word.isdigit():
+            return 2.0
+        return 1.0
+
+    text_weight = sum(weight(word) for word in text_words)
+    example_weight = sum(weight(word) for word in example_words)
     text_coverage = sum(
-        max(token_similarity(word, candidate) for candidate in example_words)
+        weight(word) * max(token_similarity(word, candidate) for candidate in example_words)
         for word in text_words
-    ) / len(text_words)
+    ) / text_weight
     example_coverage = sum(
-        max(token_similarity(word, candidate) for candidate in text_words)
+        weight(word) * max(token_similarity(word, candidate) for candidate in text_words)
         for word in example_words
-    ) / len(example_words)
+    ) / example_weight
     if text_coverage + example_coverage:
         token_score = 2 * text_coverage * example_coverage / (text_coverage + example_coverage)
     else:
         token_score = 0.0
 
-    ordered_score = SequenceMatcher(None, text, example).ratio()
-    unordered_score = SequenceMatcher(None, sorted(text_words), sorted(example_words)).ratio()
-    return max(ordered_score, unordered_score * 0.92, token_score * 0.95)
+    return token_score * 0.95
 
 
 class CommonQuestionModel:
+    arithmetic_expression = re.compile(
+        r"^\s*(?:(?:what(?:['’]s| is)|calculate|compute|solve)\s+)?"
+        r"(-?\d+(?:\.\d+)?)\s*"
+        r"(\+|-|\*|/|×|x|plus|minus|times|multiplied by|divided by)\s*"
+        r"(-?\d+(?:\.\d+)?)\s*[?!.]*\s*$",
+        re.IGNORECASE,
+    )
+
     def __init__(self, data_path: Optional[Path] = None) -> None:
         self.data_path = data_path or Path(__file__).with_name("training_data.json")
         self.entries = []
@@ -110,6 +174,28 @@ class CommonQuestionModel:
         text = normalize(prompt)
         if not text:
             return "Please enter a question.", 0.0, "empty"
+
+        arithmetic = self.arithmetic_expression.fullmatch(prompt)
+        if arithmetic:
+            left = float(arithmetic.group(1))
+            operator = arithmetic.group(2).lower()
+            right = float(arithmetic.group(3))
+            if operator in {"/", "divided by"} and right == 0:
+                return "Division by zero isn't defined.", 1.0, "arithmetic"
+            operation = {
+                "+": lambda: left + right,
+                "plus": lambda: left + right,
+                "-": lambda: left - right,
+                "minus": lambda: left - right,
+                "*": lambda: left * right,
+                "x": lambda: left * right,
+                "×": lambda: left * right,
+                "times": lambda: left * right,
+                "/": lambda: left / right,
+                "divided by": lambda: left / right,
+            }[operator]
+            result = operation()
+            return f"{left:g} {operator} {right:g} = {result:g}.", 1.0, "arithmetic"
 
         now = datetime.now().astimezone()
         if (
@@ -209,7 +295,7 @@ class CommonQuestionModel:
                 best_entry = entry
                 best_score = score
 
-        if best_entry is not None and best_score >= 0.58:
+        if best_entry is not None and best_score >= 0.64:
             return self.choose_response(
                 best_entry["intent"], best_entry["responses"], avoid_responses
             ), best_score, best_entry["intent"]
