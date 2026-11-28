@@ -140,6 +140,16 @@
     ]
   },
   {
+    "intent": "bedtime",
+    "examples": ["i'm going to sleep", "i am going to sleep", "i'm going to bed", "i am going to bed", "i'm heading to bed", "going to sleep", "good night", "time for bed", "i'm off to sleep"],
+    "response": "Sleep well! Hope you wake up feeling rested.",
+    "responses": [
+      "Sleep well! Hope you wake up feeling rested.",
+      "Good night! Take care and get some rest.",
+      "Sounds good—have a restful night!"
+    ]
+  },
+  {
     "intent": "yes",
     "examples": ["yes", "yeah", "yep", "sure", "correct", "evet"],
     "response": "Great!"

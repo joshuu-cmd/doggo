@@ -18,7 +18,102 @@ type Message = {
   sources?: Source[];
 };
 
-const starterMessages: Message[] = [];
+type Conversation = {
+  id: string;
+  title: string;
+  messages: Message[];
+  userName: string | null;
+  updatedAt: number;
+};
+
+type ConversationState = {
+  conversations: Conversation[];
+  activeConversationId: string | null;
+  storageWarning: string | null;
+};
+
+const CONVERSATIONS_STORAGE_KEY = "doggo-conversations-v1";
+
+function isSource(value: unknown): value is Source {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "title" in value &&
+    typeof value.title === "string" &&
+    "url" in value &&
+    typeof value.url === "string"
+  );
+}
+
+function isMessage(value: unknown): value is Message {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "role" in value &&
+    (value.role === "user" || value.role === "assistant") &&
+    "content" in value &&
+    typeof value.content === "string" &&
+    (!("sources" in value) ||
+      value.sources === undefined ||
+      (Array.isArray(value.sources) && value.sources.every(isSource)))
+  );
+}
+
+function isConversation(value: unknown): value is Conversation {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof value.id === "string" &&
+    "title" in value &&
+    typeof value.title === "string" &&
+    "messages" in value &&
+    Array.isArray(value.messages) &&
+    value.messages.every(isMessage) &&
+    "userName" in value &&
+    (typeof value.userName === "string" || value.userName === null) &&
+    "updatedAt" in value &&
+    typeof value.updatedAt === "number"
+  );
+}
+
+function loadConversationState(): ConversationState {
+  try {
+    const stored = window.localStorage.getItem(CONVERSATIONS_STORAGE_KEY);
+    if (!stored) {
+      return { conversations: [], activeConversationId: null, storageWarning: null };
+    }
+
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed)) {
+      throw new Error("Saved conversations are not in the expected format.");
+    }
+    const conversations = parsed.filter(isConversation).sort(
+      (left, right) => right.updatedAt - left.updatedAt,
+    );
+    const storageWarning =
+      conversations.length === parsed.length
+        ? null
+        : "Some saved conversations could not be loaded.";
+    return {
+      conversations,
+      activeConversationId: conversations[0]?.id ?? null,
+      storageWarning,
+    };
+  } catch {
+    return {
+      conversations: [],
+      activeConversationId: null,
+      storageWarning: "Saved conversations could not be loaded from this browser.",
+    };
+  }
+}
+
+function createConversationId() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 const suggestions = [
   "What can you do?",
@@ -30,13 +125,36 @@ const suggestions = [
 export default function Dashboard() {
   const [health, setHealth] = useState<Health | null>(null);
   const [prompt, setPrompt] = useState("");
-  const [messages, setMessages] = useState<Message[]>(starterMessages);
-  const [userName, setUserName] = useState<string | null>(null);
+  const [chatState, setChatState] = useState<ConversationState>(loadConversationState);
   const [busy, setBusy] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [selectedModel, setSelectedModel] = useState("Doggo");
+  const storageChanged = useRef(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const conversations = chatState.conversations;
+  const activeConversation = conversations.find(
+    (conversation) => conversation.id === chatState.activeConversationId,
+  );
+  const messages = activeConversation?.messages ?? [];
+
+  useEffect(() => {
+    if (!storageChanged.current) return;
+    try {
+      window.localStorage.setItem(
+        CONVERSATIONS_STORAGE_KEY,
+        JSON.stringify(conversations),
+      );
+      if (chatState.storageWarning) {
+        setChatState((current) => ({ ...current, storageWarning: null }));
+      }
+    } catch {
+      setChatState((current) => ({
+        ...current,
+        storageWarning: "Conversations could not be saved in this browser.",
+      }));
+    }
+  }, [chatState.storageWarning, conversations]);
 
   useEffect(() => {
     fetch("/api/health")
@@ -50,7 +168,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, busy]);
+  }, [activeConversation?.id, messages, busy]);
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -58,7 +176,34 @@ export default function Dashboard() {
     if (!text || busy) return;
 
     setPrompt("");
-    setMessages((current) => [...current, { role: "user", content: text }]);
+    const conversationId = activeConversation?.id ?? createConversationId();
+    const now = Date.now();
+    storageChanged.current = true;
+    setChatState((current) => {
+      const conversation = current.conversations.find(
+        (item) => item.id === conversationId,
+      ) ?? {
+        id: conversationId,
+        title: text.slice(0, 48),
+        messages: [],
+        userName: null,
+        updatedAt: now,
+      };
+      const updatedConversation = {
+        ...conversation,
+        title: conversation.messages.length === 0 ? text.slice(0, 48) : conversation.title,
+        messages: [...conversation.messages, { role: "user" as const, content: text }],
+        updatedAt: now,
+      };
+      return {
+        ...current,
+        activeConversationId: current.activeConversationId ?? conversationId,
+        conversations: [
+          updatedConversation,
+          ...current.conversations.filter((item) => item.id !== conversationId),
+        ],
+      };
+    });
     setBusy(true);
 
     try {
@@ -67,7 +212,7 @@ export default function Dashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: text,
-          user_name: userName,
+          user_name: activeConversation?.userName ?? null,
           avoid_responses: messages
             .filter((message) => message.role === "assistant")
             .slice(-8)
@@ -105,23 +250,51 @@ export default function Dashboard() {
           )
         : [];
       const responseText = data.response;
-      if (typeof data.user_name === "string") {
-        setUserName(data.user_name);
-      }
-      setMessages((current) => [
+      const updatedAt = Date.now();
+      storageChanged.current = true;
+      setChatState((current) => ({
         ...current,
-        { role: "assistant", content: responseText, sources },
-      ]);
+        conversations: current.conversations.map((conversation) =>
+          conversation.id === conversationId
+            ? {
+                ...conversation,
+                userName:
+                  typeof data.user_name === "string"
+                    ? data.user_name
+                    : conversation.userName,
+                messages: [
+                  ...conversation.messages,
+                  { role: "assistant" as const, content: responseText, sources },
+                ],
+                updatedAt,
+              }
+            : conversation,
+        ).sort((left, right) => right.updatedAt - left.updatedAt),
+      }));
     } catch (error) {
-      setMessages((current) => [
+      const updatedAt = Date.now();
+      storageChanged.current = true;
+      setChatState((current) => ({
         ...current,
-        {
-          role: "assistant",
-          content: error instanceof Error && error.name !== "TypeError"
-            ? error.message
-            : "I couldn't reach Doggo's server. Check that the backend is deployed, then try again.",
-        },
-      ]);
+        conversations: current.conversations.map((conversation) =>
+          conversation.id === conversationId
+            ? {
+                ...conversation,
+                messages: [
+                  ...conversation.messages,
+                  {
+                    role: "assistant" as const,
+                    content:
+                      error instanceof Error && error.name !== "TypeError"
+                        ? error.message
+                        : "I couldn't reach Doggo's server. Check that the backend is deployed, then try again.",
+                  },
+                ],
+                updatedAt,
+              }
+            : conversation,
+        ).sort((left, right) => right.updatedAt - left.updatedAt),
+      }));
     } finally {
       setBusy(false);
     }
@@ -135,10 +308,38 @@ export default function Dashboard() {
   }
 
   function startNewChat() {
-    setMessages(starterMessages);
+    const conversation: Conversation = {
+      id: createConversationId(),
+      title: "New chat",
+      messages: [],
+      userName: null,
+      updatedAt: Date.now(),
+    };
+    storageChanged.current = true;
+    setChatState((current) => ({
+      ...current,
+      activeConversationId: conversation.id,
+      conversations: [conversation, ...current.conversations],
+    }));
     setPrompt("");
-    setUserName(null);
     setModelMenuOpen(false);
+  }
+
+  function openConversation(conversationId: string) {
+    const updatedAt = Date.now();
+    storageChanged.current = true;
+    setChatState((current) => ({
+      ...current,
+      activeConversationId: conversationId,
+      conversations: current.conversations
+        .map((conversation) =>
+          conversation.id === conversationId
+            ? { ...conversation, updatedAt }
+            : conversation,
+        )
+        .sort((left, right) => right.updatedAt - left.updatedAt),
+    }));
+    setSidebarOpen(false);
   }
 
   async function copyMessage(content: string) {
@@ -164,21 +365,33 @@ export default function Dashboard() {
         </button>
 
         <nav className="chat-history" aria-label="Chat history">
-          <p className="history-label">Today</p>
-          <button className="history-item active">
-            <span className="history-dot"></span>
-            <span>Current conversation</span>
-          </button>
+          {conversations.length > 0 && (
+            <>
+              <p className="history-label">Your chats</p>
+              {conversations.map((conversation) => (
+                <button
+                  className={`history-item ${conversation.id === activeConversation?.id ? "active" : ""}`}
+                  key={conversation.id}
+                  onClick={() => openConversation(conversation.id)}
+                  title={conversation.title}
+                >
+                  <span className="history-dot"></span>
+                  <span>{conversation.title || "New chat"}</span>
+                </button>
+              ))}
+            </>
+          )}
         </nav>
 
         <div className="sidebar-footer">
-          <span className={`status-dot ${health?.status === "online" ? "online" : ""}`}></span>
+          <span className={`status-dot ${!chatState.storageWarning && health?.status === "online" ? "online" : ""}`}></span>
           <span>
-            {health === null
-              ? "Checking server..."
-              : health.status === "online"
-                ? "Doggo is online"
-                : "Backend unavailable — check /api/health"}
+            {chatState.storageWarning ??
+              (health === null
+                ? "Checking server..."
+                : health.status === "online"
+                  ? "Doggo is online"
+                  : "Backend unavailable — check /api/health")}
           </span>
         </div>
       </aside>
@@ -327,7 +540,7 @@ export default function Dashboard() {
               ↑
             </button>
           </form>
-          <p className="disclaimer">Doggo can make mistakes. Check important information.</p>
+          <p className="disclaimer">Doggo can make mistakes. Check important information. Powered by <a>jj</a> developers</p>
         </footer>
       </main>
     </div>

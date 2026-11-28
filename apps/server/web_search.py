@@ -11,6 +11,10 @@ SEARCH_TRIGGER = re.compile(
     r"\b(search|browse|look up|find online|on the web|online|latest|recent|"
     r"current events|news|breaking)\b"
 )
+INFORMATION_REQUEST = re.compile(
+    r"^\s*(who|what|when|where|why|how|which|whose)\b|"
+    r"\b(tell me about|explain|define|describe|give me (information|details) about)\b"
+)
 
 
 class WebSearchError(Exception):
@@ -67,7 +71,17 @@ def summarize_results(query: str, results: list) -> str:
 def should_search(prompt: str, intent: str) -> bool:
     if intent in {"live_time", "live_date"}:
         return False
-    return intent in {"unknown", "weather"} or bool(SEARCH_TRIGGER.search(normalize(prompt)))
+    normalized = normalize(prompt)
+    if SEARCH_TRIGGER.search(normalized):
+        return True
+    if intent == "weather":
+        return True
+    if intent != "unknown":
+        return False
+    return bool(
+        INFORMATION_REQUEST.search(normalized)
+        or prompt.strip().endswith("?")
+    )
 
 
 def search_web(query: str) -> tuple[str, list[dict[str, str]]]:

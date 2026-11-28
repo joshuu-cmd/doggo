@@ -1,9 +1,10 @@
 import unittest
 
-from apps.server.web_search import summarize_results
+from apps.server.chat_service import respond_to_prompt
+from apps.server.web_search import should_search, summarize_results
 
 
-class SummarizeResultsTests(unittest.TestCase):
+class WebSearchTests(unittest.TestCase):
     def test_prefers_sentences_relevant_to_the_search_query(self):
         response = summarize_results(
             "how do honeybees communicate",
@@ -34,6 +35,17 @@ class SummarizeResultsTests(unittest.TestCase):
             response,
             "I couldn't find useful details in the search results.",
         )
+
+    def test_does_not_search_for_a_bedtime_statement(self):
+        self.assertFalse(should_search("I'm going to sleep", "unknown"))
+
+        response = respond_to_prompt("I'm going to sleep")
+        self.assertEqual(response["intent"], "bedtime")
+        self.assertIn("rest", response["response"].casefold())
+
+    def test_searches_unknown_information_requests(self):
+        self.assertTrue(should_search("Who is the current president?", "unknown"))
+        self.assertTrue(should_search("Tell me about the latest space mission", "unknown"))
 
 
 if __name__ == "__main__":

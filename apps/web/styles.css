@@ -126,6 +126,8 @@ button {
 .chat-history {
   margin-top: 22px;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .history-label {
@@ -147,6 +149,12 @@ button {
   padding: 10px;
   text-align: left;
   font-size: 14px;
+}
+
+.history-item span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .history-item.active {
