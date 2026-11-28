@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from apps.server.chat_service import respond_to_prompt
 from apps.server.web_search import (
@@ -43,9 +44,13 @@ class WebSearchTests(unittest.TestCase):
     def test_does_not_search_for_a_bedtime_statement(self):
         self.assertFalse(should_search("I'm going to sleep", "unknown"))
 
-        response = respond_to_prompt("I'm going to sleep")
+        with patch(
+            "apps.server.chat_service.generate_reply",
+            return_value="Sleep well!",
+        ):
+            response = respond_to_prompt("I'm going to sleep")
         self.assertEqual(response["intent"], "bedtime")
-        self.assertIn("rest", response["response"].casefold())
+        self.assertEqual(response["response"], "Sleep well!")
 
     def test_searches_unknown_information_requests(self):
         self.assertTrue(should_search("Who is the current president?", "unknown"))

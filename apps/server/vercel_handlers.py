@@ -3,6 +3,7 @@ import os
 from http.server import BaseHTTPRequestHandler
 
 from .chat_service import question_model, respond_to_prompt
+from .openai_service import OpenAIError
 from .web_search import WebSearchError
 
 
@@ -33,6 +34,7 @@ class HealthHandler(JsonHandler):
                 "status": "online",
                 "python": sys.version.split()[0],
                 "trained_intents": len(question_model.entries),
+                "model_configured": bool(os.environ.get("OPENAI_API_KEY")),
                 "web_search_configured": bool(os.environ.get("TAVILY_API_KEY")),
             },
         )
@@ -88,6 +90,8 @@ class ChatHandler(JsonHandler):
             )
         except WebSearchError as error:
             self.respond(503, {"response": str(error), "intent": "web_search_error"})
+        except OpenAIError as error:
+            self.respond(503, {"response": str(error), "intent": "model_error"})
 
 
 class TrainHandler(JsonHandler):

@@ -1,7 +1,8 @@
 import re
 
 from .model import CommonQuestionModel, normalize
-from .web_search import WebSearchError, search_web, should_search
+from .openai_service import generate_reply
+from .web_search import search_web, should_search
 
 question_model = CommonQuestionModel()
 RECALL_USER = re.compile(
@@ -198,45 +199,36 @@ def respond_to_prompt(
             "user_name": user_name,
         }
 
+    if intent in {"empty", "live_time", "live_date", "arithmetic", "unit_conversion"}:
+        return {
+            "response": response,
+            "confidence": round(confidence, 3),
+            "intent": intent,
+            "user_name": user_name,
+        }
+
+    web_context = None
+    sources = []
     corrected_query = (
         correction_search_query(prompt, conversation_history)
         if intent == "unknown"
         else None
     )
     if corrected_query:
-        response, sources = search_web(corrected_query)
-        return {
-            "response": response,
-            "confidence": 1.0,
-            "intent": "web_search",
-            "sources": sources,
-            "user_name": user_name,
-        }
+        web_context, sources = search_web(corrected_query)
+    elif should_search(prompt, intent):
+        web_context, sources = search_web(prompt)
 
-    if should_search(prompt, intent):
-        response, sources = search_web(prompt)
-        return {
-            "response": response,
-            "confidence": 1.0,
-            "intent": "web_search",
-            "sources": sources,
-            "user_name": user_name,
-        }
-    if intent == "wellbeing_update" and any(
-        turn["role"] == "assistant"
-        and re.search(r"\b(what about you|how are you|how are you doing)\b", turn["content"], re.I)
-        for turn in conversation_history[-3:]
-    ):
-        response = "Glad to hear you're doing well!"
-    if user_name and intent == "greeting":
-        response = f"{response.rstrip('!?.,')}, {user_name}!"
-    elif user_name and intent == "how_are_you":
-        response = re.sub(r"\?$", f", {user_name}?", response)
-    elif user_name and intent == "thanks":
-        response = f"{response.rstrip('!?.,')}, {user_name}!"
+    response = generate_reply(
+        prompt,
+        conversation_history,
+        user_name=user_name,
+        web_context=web_context,
+    )
     return {
         "response": response,
         "confidence": round(confidence, 3),
-        "intent": intent,
+        "intent": "web_search" if web_context else intent,
+        "sources": sources,
         "user_name": user_name,
     }

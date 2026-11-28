@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .chat_service import question_model, respond_to_prompt
+from .openai_service import OpenAIError
 from .web_search import WebSearchError
 
 app = FastAPI(title="Doggo AI Studio")
@@ -35,6 +36,7 @@ def health():
         "status": "online",
         "python": sys.version.split()[0],
         "trained_intents": len(question_model.entries),
+        "model_configured": bool(os.environ.get("OPENAI_API_KEY")),
         "web_search_configured": bool(os.environ.get("TAVILY_API_KEY")),
     }
 
@@ -49,6 +51,8 @@ def chat(request: ChatRequest):
             [turn.model_dump() for turn in request.conversation_history],
         )
     except WebSearchError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except OpenAIError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
 
 

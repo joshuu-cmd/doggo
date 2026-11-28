@@ -6,18 +6,26 @@ from apps.server.chat_service import respond_to_prompt
 
 class ConversationMemoryTests(unittest.TestCase):
     def test_acknowledges_user_wellbeing_follow_up(self):
-        response = respond_to_prompt(
-            "I'm fine",
-            conversation_history=[
-                {
-                    "role": "assistant",
-                    "content": "Pretty good, thanks! What about you?",
-                }
-            ],
-        )
+        history = [
+            {
+                "role": "assistant",
+                "content": "Pretty good, thanks! What about you?",
+            }
+        ]
+        with patch(
+            "apps.server.chat_service.generate_reply",
+            return_value="Glad to hear you're doing well!",
+        ) as generate:
+            response = respond_to_prompt("I'm fine", conversation_history=history)
 
         self.assertEqual(response["intent"], "wellbeing_update")
         self.assertIn("Glad to hear", response["response"])
+        generate.assert_called_once_with(
+            "I'm fine",
+            history,
+            user_name=None,
+            web_context=None,
+        )
 
     def test_recalls_previous_user_statement(self):
         response = respond_to_prompt(
@@ -55,27 +63,41 @@ class ConversationMemoryTests(unittest.TestCase):
         self.assertIn("I adopted a dog named Miso.", response["response"])
 
     def test_logic_gate_question_uses_its_trained_answer(self):
-        response = respond_to_prompt("What is a logic gate?")
+        with patch(
+            "apps.server.chat_service.generate_reply",
+            return_value="A logic gate performs a Boolean operation.",
+        ):
+            response = respond_to_prompt("What is a logic gate?")
 
         self.assertEqual(response["intent"], "logic_gates")
-        self.assertIn("Boolean operation", response["response"])
+        self.assertEqual(response["response"], "A logic gate performs a Boolean operation.")
 
     def test_searches_a_correction_using_the_previous_question(self):
         with patch(
             "apps.server.chat_service.search_web",
             return_value=("A nebula is a cloud of gas and dust.", []),
-        ) as search:
+        ) as search, patch(
+            "apps.server.chat_service.generate_reply",
+            return_value="A nebula is a cloud of gas and dust.",
+        ) as generate:
+            history = [
+                {"role": "user", "content": "What is a nebula?"},
+                {"role": "assistant", "content": "Today is Saturday."},
+            ]
             response = respond_to_prompt(
                 "I mean a nebula",
-                conversation_history=[
-                    {"role": "user", "content": "What is a nebula?"},
-                    {"role": "assistant", "content": "Today is Saturday."},
-                ],
+                conversation_history=history,
             )
 
         self.assertEqual(response["intent"], "web_search")
         search.assert_called_once_with(
             "What is a nebula? I mean a nebula"
+        )
+        generate.assert_called_once_with(
+            "I mean a nebula",
+            history,
+            user_name=None,
+            web_context="A nebula is a cloud of gas and dust.",
         )
 
     def test_routes_comparisons_to_search_instead_of_one_term_definition(self):
@@ -86,7 +108,10 @@ class ConversationMemoryTests(unittest.TestCase):
             with self.subTest(prompt=prompt), patch(
                 "apps.server.chat_service.search_web",
                 return_value=("Here is the comparison.", []),
-            ) as search:
+            ) as search, patch(
+                "apps.server.chat_service.generate_reply",
+                return_value="Here is the comparison.",
+            ):
                 response = respond_to_prompt(prompt)
 
             self.assertEqual(response["intent"], "web_search")
@@ -108,9 +133,13 @@ class ConversationMemoryTests(unittest.TestCase):
         }
         for prompt, expected_intent in cases.items():
             with self.subTest(prompt=prompt):
-                response = respond_to_prompt(prompt)
+                with patch(
+                    "apps.server.chat_service.generate_reply",
+                    return_value="A generated explanation.",
+                ):
+                    response = respond_to_prompt(prompt)
                 self.assertEqual(response["intent"], expected_intent)
-                self.assertTrue(response["response"])
+                self.assertEqual(response["response"], "A generated explanation.")
 
 
 if __name__ == "__main__":

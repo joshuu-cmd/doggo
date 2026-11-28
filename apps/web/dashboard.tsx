@@ -4,6 +4,7 @@ import "./styles.css";
 type Health = {
   status: string;
   trained_intents?: number;
+  model_configured?: boolean;
   web_search_configured?: boolean;
 };
 
@@ -554,7 +555,13 @@ export default function Dashboard() {
           )}
           <div className="header-actions">
             <span className="training-count">
-              {health?.trained_intents ?? 0} intents
+              {health === null
+                ? "Connecting..."
+                : health.status !== "online"
+                  ? "Backend unavailable"
+                  : health.model_configured
+                    ? "GPT configured"
+                    : "Add OPENAI_API_KEY"}
               {health?.status === "online" &&
                 (health.web_search_configured ? " · Web search ready" : " · Add Tavily key")}
             </span>
