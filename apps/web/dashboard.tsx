@@ -624,7 +624,7 @@ export default function Dashboard() {
           {busy && (
             <article className="message-row assistant">
               <div className="avatar" aria-hidden="true">
-                <img src="/doggo-logo.png" alt="" />
+                <img src="/doggo-thinking.jpg" alt="" />
               </div>
               <div className="message-content">
                 <div className="message-author">Doggo</div>
