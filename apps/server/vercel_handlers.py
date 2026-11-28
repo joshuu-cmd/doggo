@@ -52,10 +52,15 @@ class ChatHandler(JsonHandler):
             self.respond(400, {"error": "avoid_responses must be a list of strings."})
             return
 
+        user_name = payload.get("user_name")
+        if user_name is not None and not isinstance(user_name, str):
+            self.respond(400, {"error": "user_name must be a string."})
+            return
+
         try:
             self.respond(
                 200,
-                respond_to_prompt(payload["prompt"], avoid_responses[-8:]),
+                respond_to_prompt(payload["prompt"], avoid_responses[-8:], user_name),
             )
         except WebSearchError as error:
             self.respond(503, {"response": str(error), "intent": "web_search_error"})

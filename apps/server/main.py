@@ -16,6 +16,7 @@ DIST_DIR = Path(__file__).resolve().parents[2] / "dist"
 class ChatRequest(BaseModel):
     prompt: str
     avoid_responses: list[str] = Field(default_factory=list)
+    user_name: str | None = None
 
 
 @app.get("/api/health")
@@ -31,7 +32,11 @@ def health():
 @app.post("/api/chat")
 def chat(request: ChatRequest):
     try:
-        return respond_to_prompt(request.prompt.strip(), request.avoid_responses)
+        return respond_to_prompt(
+            request.prompt.strip(),
+            request.avoid_responses,
+            request.user_name,
+        )
     except WebSearchError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
 

@@ -33,6 +33,7 @@ export default function Dashboard() {
   const [health, setHealth] = useState<Health | null>(null);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<Message[]>(starterMessages);
+  const [userName, setUserName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -66,6 +67,7 @@ export default function Dashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: text,
+          user_name: userName,
           avoid_responses: messages
             .filter((message) => message.role === "assistant")
             .slice(-8)
@@ -76,6 +78,7 @@ export default function Dashboard() {
         response?: unknown;
         detail?: unknown;
         sources?: unknown;
+        user_name?: unknown;
       } = await result.json();
       if (!result.ok) {
         throw new Error(
@@ -102,6 +105,9 @@ export default function Dashboard() {
           )
         : [];
       const responseText = data.response;
+      if (typeof data.user_name === "string") {
+        setUserName(data.user_name);
+      }
       setMessages((current) => [
         ...current,
         { role: "assistant", content: responseText, sources },
@@ -131,6 +137,7 @@ export default function Dashboard() {
   function startNewChat() {
     setMessages(starterMessages);
     setPrompt("");
+    setUserName(null);
   }
 
   return (

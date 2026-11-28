@@ -30,6 +30,11 @@
     ]
   },
   {
+    "intent": "user_name_question",
+    "examples": ["what is my name", "what's my name", "do you remember my name", "what did i tell you my name was", "benim adim ne", "adimi hatirliyor musun"],
+    "response": "You haven't told me your name yet. What should I call you?"
+  },
+  {
     "intent": "how_are_you",
     "examples": ["how are you", "how you doing", "how's it going", "are you ok", "nasilsin", "iyi misin"],
     "response": "I'm doing well, thank you! How are you?",
