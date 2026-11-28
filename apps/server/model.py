@@ -38,9 +38,19 @@ class CommonQuestionModel:
             return "Please enter a question.", 0.0, "empty"
 
         now = datetime.now().astimezone()
-        if re.search(r"\b(what time|current time|tell me the time|saat kac)\b", text):
+        if (
+            text in {"time", "the time", "current time", "what time", "what time is it",
+                     "what is the time", "tell me the time", "whats the time",
+                     "whats the current time", "saat kac"}
+            or re.search(r"\b(what time|current time|tell me the time|saat kac)\b", text)
+        ):
             return f"It is {now.strftime('%I:%M %p')} in your server's local timezone ({now.tzname()}).", 1.0, "live_time"
-        if re.search(r"\b(what date|current date|today s date|what day is today|bugunun tarihi|hangi gun)\b", text):
+        if (
+            text in {"date", "the date", "today", "today date", "current date", "what date",
+                     "what date is it", "what date is today", "today s date", "what day is today",
+                     "bugunun tarihi", "hangi gun"}
+            or re.search(r"\b(what date|current date|today s date|what day is today|bugunun tarihi|hangi gun)\b", text)
+        ):
             return f"Today is {now.strftime('%A, %B %d, %Y')}.", 1.0, "live_date"
 
         celsius_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:degrees?\s*)?(celsius|c)\b", text)

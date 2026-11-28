@@ -56,13 +56,20 @@ export default function Dashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: text }),
       });
-      if (!result.ok) throw new Error("Request failed");
+      if (!result.ok) {
+        throw new Error(`Doggo's server returned an error (${result.status}).`);
+      }
       const data = await result.json();
       setMessages((current) => [...current, { role: "assistant", content: data.response }]);
-    } catch {
+    } catch (error) {
       setMessages((current) => [
         ...current,
-        { role: "assistant", content: "I couldn't reach the server. Please try again." },
+        {
+          role: "assistant",
+          content: error instanceof Error && error.message.startsWith("Doggo's server")
+            ? error.message
+            : "I couldn't reach Doggo's server. Check that the backend is deployed, then try again.",
+        },
       ]);
     } finally {
       setBusy(false);
@@ -148,7 +155,7 @@ export default function Dashboard() {
               <div className="avatar" aria-hidden="true">
                 {message.role === "assistant" ? (
                   <img src="/doggo-logo.png" alt="" />
-                ) : "You"}
+                ) : "Y"}
               </div>
               <div className="message-content">
                 <div className="message-author">{message.role === "assistant" ? "Doggo" : "You"}</div>
@@ -192,7 +199,7 @@ export default function Dashboard() {
               ↑
             </button>
           </form>
-          <p className="disclaimer">Doggo can make mistakes. Check important information.</p>
+          <p className="disclaimer">Doggo can make mistakes. Check important information. Powerd by <a>jj</a> developers</p>
         </footer>
       </main>
     </div>
