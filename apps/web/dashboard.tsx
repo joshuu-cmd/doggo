@@ -739,7 +739,7 @@ export default function Dashboard() {
               ↑
             </button>
           </form>
-          <p className="disclaimer">Doggo can make mistakes. Check important information. Powered by <a>jj</a> developers</p>
+          <p className="disclaimer">Doggo can make mistakes. Check important information. Powered by <a target="_blank" id="jj" href='https://wa.me/254740246377'>jj developers</a></p>
         </footer>
       </main>
     </div>
