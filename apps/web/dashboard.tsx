@@ -464,6 +464,28 @@ export default function Dashboard() {
     setSidebarOpen(false);
   }
 
+  function deleteConversation(conversationId: string) {
+    const conversation = conversations.find((item) => item.id === conversationId);
+    if (!conversation || !window.confirm(`Delete "${conversation.title || "New chat"}"?`)) {
+      return;
+    }
+
+    storageChanged.current = true;
+    setChatState((current) => {
+      const remaining = current.conversations.filter(
+        (item) => item.id !== conversationId,
+      );
+      return {
+        ...current,
+        conversations: remaining,
+        activeConversationId:
+          current.activeConversationId === conversationId
+            ? remaining[0]?.id ?? null
+            : current.activeConversationId,
+      };
+    });
+  }
+
   async function copyMessage(content: string) {
     await navigator.clipboard?.writeText(content);
   }
@@ -491,15 +513,31 @@ export default function Dashboard() {
             <>
               <p className="history-label">Your chats</p>
               {conversations.map((conversation) => (
-                <button
-                  className={`history-item ${conversation.id === activeConversation?.id ? "active" : ""}`}
+                <div
+                  className={`history-entry ${conversation.id === activeConversation?.id ? "active" : ""}`}
                   key={conversation.id}
-                  onClick={() => openConversation(conversation.id)}
-                  title={conversation.title}
                 >
-                  <span className="history-dot"></span>
-                  <span>{conversation.title || "New chat"}</span>
-                </button>
+                  <button
+                    type="button"
+                    className="history-item"
+                    onClick={() => openConversation(conversation.id)}
+                    title={conversation.title}
+                  >
+                    <span className="history-dot"></span>
+                    <span>{conversation.title || "New chat"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="history-delete"
+                    onClick={() => deleteConversation(conversation.id)}
+                    aria-label={`Delete chat: ${conversation.title || "New chat"}`}
+                    title="Delete chat"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" />
+                    </svg>
+                  </button>
+                </div>
               ))}
             </>
           )}

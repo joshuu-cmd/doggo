@@ -140,11 +140,19 @@ button {
   font-weight: 700;
 }
 
+.history-entry {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 2px;
+}
+
 .history-item {
   display: flex;
   align-items: center;
   gap: 9px;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -160,8 +168,41 @@ button {
   white-space: nowrap;
 }
 
-.history-item.active {
+.history-entry.active .history-item {
   background: #242424;
+}
+
+.history-delete {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #9a9a9a;
+}
+
+.history-delete:hover {
+  background: #3a2525;
+  color: #ff8585;
+}
+
+.history-delete:focus-visible,
+.history-item:focus-visible {
+  outline: 2px solid #10a37f;
+  outline-offset: -2px;
+}
+
+.history-delete svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
 }
 
 .history-dot {
