@@ -613,8 +613,6 @@ export default function Dashboard() {
           {messages.length === 0 && !busy && (
             <div className="empty-state">
               <img className="empty-mark" src="/doggo-logo.png" alt="" />
-              <h3>Hi there, Mukiti.</h3>
-              <h3>Nice to meet you 🤝.</h3>
               <h1>What can I help with?</h1>
               <div className="suggestions" aria-label="Suggested questions">
                 {suggestions.map((suggestion) => (
