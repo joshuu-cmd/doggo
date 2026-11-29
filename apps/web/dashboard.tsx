@@ -635,10 +635,10 @@ export default function Dashboard() {
                 : health.model_enabled === false
                   ? "AI model disabled"
                   : health.model_configured
-                    ? "Gemini configured"
+                    ? health.web_search_configured
+                      ? "ready"
+                      : "Gemini configured · Add Tavily key"
                     : "Add GEMINI_API_KEY"}
-              {health?.status === "online" &&
-                (health.web_search_configured ? " · Web search ready" : " · Add Tavily key")}
             </span>
           </div>
         </header>
