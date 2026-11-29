@@ -2,8 +2,31 @@ import json
 import os
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from apps.server.gemini_service import GeminiError, generate_reply
+
+
+def response_with_text(text):
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def read(self):
+            return json.dumps({
+                "candidates": [{
+                    "content": {"parts": [{"text": text}]},
+                }],
+            }).encode()
+
+    return FakeResponse()
+
+
+def http_error(status):
+    return HTTPError("https://example.test", status, "Unavailable", {}, None)
 
 
 class GeminiServiceTests(unittest.TestCase):
@@ -63,6 +86,67 @@ class GeminiServiceTests(unittest.TestCase):
         with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
             with self.assertRaisesRegex(GeminiError, "GEMINI_API_KEY"):
                 generate_reply("Hello", [])
+
+    def test_retries_503_then_uses_fallback_model(self):
+        with patch.dict(
+            os.environ,
+            {"GEMINI_API_KEY": "test-key", "GEMINI_MODEL": "primary-model"},
+            clear=True,
+        ), patch(
+            "apps.server.gemini_service.urlopen",
+            side_effect=[
+                http_error(503),
+                http_error(503),
+                http_error(503),
+                response_with_text("Fallback reply"),
+            ],
+        ) as open_url, patch("apps.server.gemini_service.time.sleep") as sleep:
+            answer = generate_reply("Hello", [])
+
+        self.assertEqual(answer, "Fallback reply")
+        requested_models = [
+            call.args[0].full_url.rsplit("/", 1)[-1].removesuffix(":generateContent")
+            for call in open_url.call_args_list
+        ]
+        self.assertEqual(
+            requested_models,
+            [
+                "primary-model",
+                "primary-model",
+                "primary-model",
+                "gemini-flash-latest",
+            ],
+        )
+        self.assertEqual(sleep.call_count, 2)
+
+    def test_skips_unavailable_fallback_and_tries_next_model(self):
+        with patch.dict(
+            os.environ,
+            {"GEMINI_API_KEY": "test-key", "GEMINI_MODEL": "primary-model"},
+            clear=True,
+        ), patch(
+            "apps.server.gemini_service.urlopen",
+            side_effect=[
+                http_error(503),
+                http_error(503),
+                http_error(503),
+                http_error(404),
+                response_with_text("Second fallback reply"),
+            ],
+        ) as open_url, patch("apps.server.gemini_service.time.sleep"):
+            answer = generate_reply("Hello", [])
+
+        self.assertEqual(answer, "Second fallback reply")
+        self.assertTrue(
+            open_url.call_args_list[-2].args[0].full_url.endswith(
+                "/gemini-flash-latest:generateContent"
+            )
+        )
+        self.assertTrue(
+            open_url.call_args_list[-1].args[0].full_url.endswith(
+                "/gemini-3-flash-preview:generateContent"
+            )
+        )
 
 
 if __name__ == "__main__":

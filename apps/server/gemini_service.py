@@ -1,10 +1,13 @@
 import json
 import os
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+GEMINI_FALLBACK_MODELS = ("gemini-flash-latest", "gemini-3-flash-preview")
+GEMINI_503_RETRY_DELAYS = (1, 2)
 SYSTEM_PROMPT = (
     "You are Doggo, a friendly and capable assistant. Answer the user's actual "
     "request directly, use the conversation history to understand references, "
@@ -53,6 +56,25 @@ def _extract_response_text(data: object) -> str:
     raise GeminiError("Gemini did not return a text response.")
 
 
+def _raise_http_error(error: HTTPError, model: str) -> None:
+    if error.code in {401, 403}:
+        raise GeminiError(
+            "Gemini rejected the API key. Check GEMINI_API_KEY in the server environment."
+        ) from error
+    if error.code == 429:
+        raise GeminiError(
+            "Gemini rate limit or usage quota reached. Check the Google AI Studio account and try again."
+        ) from error
+    if error.code == 404:
+        raise GeminiError(
+            f"Gemini model {model!r} was not found or does not support generateContent. "
+            "Check the GEMINI_MODEL setting."
+        ) from error
+    raise GeminiError(
+        f"The AI model request failed with status {error.code}. Please try again."
+    ) from error
+
+
 def generate_reply(
     prompt: str,
     conversation_history: list[dict[str, str]],
@@ -89,39 +111,46 @@ def generate_reply(
         "contents": contents,
         "generationConfig": {"maxOutputTokens": 1200},
     }).encode("utf-8")
-    request = Request(
-        f"{GEMINI_API_URL}/{quote(model, safe='')}:generateContent",
-        data=body,
-        headers={
-            "x-goog-api-key": api_key,
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
+    models = list(dict.fromkeys((model, *GEMINI_FALLBACK_MODELS)))
+    last_503: HTTPError | None = None
 
-    try:
-        with urlopen(request, timeout=45) as result:
-            data = json.loads(result.read().decode("utf-8"))
-    except HTTPError as error:
-        if error.code in {401, 403}:
-            raise GeminiError(
-                "Gemini rejected the API key. Check GEMINI_API_KEY in the server environment."
-            ) from error
-        if error.code == 429:
-            raise GeminiError(
-                "Gemini rate limit or usage quota reached. Check the Google AI Studio account and try again."
-            ) from error
-        if error.code == 404:
-            raise GeminiError(
-                f"Gemini model {model!r} was not found or does not support generateContent. "
-                "Check the GEMINI_MODEL setting."
-            ) from error
-        raise GeminiError(
-            f"The AI model request failed with status {error.code}. Please try again."
-        ) from error
-    except (TimeoutError, URLError) as error:
-        raise GeminiError("The AI model could not be reached. Please try again.") from error
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise GeminiError("The AI model returned an unreadable response.") from error
+    for model_index, candidate_model in enumerate(models):
+        for attempt in range(len(GEMINI_503_RETRY_DELAYS) + 1):
+            request = Request(
+                f"{GEMINI_API_URL}/{quote(candidate_model, safe='')}:generateContent",
+                data=body,
+                headers={
+                    "x-goog-api-key": api_key,
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
 
-    return _extract_response_text(data)
+            try:
+                with urlopen(request, timeout=45) as result:
+                    data = json.loads(result.read().decode("utf-8"))
+            except HTTPError as error:
+                if error.code == 503:
+                    last_503 = error
+                    if attempt < len(GEMINI_503_RETRY_DELAYS):
+                        time.sleep(GEMINI_503_RETRY_DELAYS[attempt])
+                        continue
+                    break
+                if error.code == 404 and model_index > 0:
+                    break
+                _raise_http_error(error, candidate_model)
+            except (TimeoutError, URLError) as error:
+                raise GeminiError(
+                    "The AI model could not be reached. Please try again."
+                ) from error
+            except (UnicodeDecodeError, json.JSONDecodeError) as error:
+                raise GeminiError(
+                    "The AI model returned an unreadable response."
+                ) from error
+
+            return _extract_response_text(data)
+
+    raise GeminiError(
+        "Gemini is temporarily unavailable. The configured model and backup models "
+        "could not serve this request; please try again shortly."
+    ) from last_503
