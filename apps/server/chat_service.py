@@ -1,7 +1,7 @@
 import re
 
 from .model import CommonQuestionModel, normalize
-from .gemini_service import generate_reply
+from .gemini_service import ai_model_enabled, generate_reply
 from .web_search import search_web, should_search
 
 question_model = CommonQuestionModel()
@@ -190,7 +190,8 @@ def respond_to_prompt(
             "user_name": user_name,
         }
 
-    if CREATIVE_REQUEST.search(normalize(prompt)):
+    use_ai_model = ai_model_enabled()
+    if use_ai_model and CREATIVE_REQUEST.search(normalize(prompt)):
         response = generate_reply(
             prompt,
             conversation_history,
@@ -236,6 +237,15 @@ def respond_to_prompt(
         web_context, sources = search_web(corrected_query)
     elif should_search(prompt, intent):
         web_context, sources = search_web(prompt)
+
+    if not use_ai_model:
+        return {
+            "response": web_context or response,
+            "confidence": round(confidence, 3),
+            "intent": "web_search" if web_context else intent,
+            "sources": sources,
+            "user_name": user_name,
+        }
 
     response = generate_reply(
         prompt,

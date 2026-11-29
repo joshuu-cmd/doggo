@@ -5,6 +5,7 @@ type Health = {
   status: string;
   trained_intents?: number;
   model_configured?: boolean;
+  model_enabled?: boolean;
   web_search_configured?: boolean;
 };
 
@@ -597,6 +598,8 @@ export default function Dashboard() {
                 ? "Connecting..."
                 : health.status !== "online"
                   ? "Backend unavailable"
+                : health.model_enabled === false
+                  ? "AI model disabled"
                   : health.model_configured
                     ? "Gemini configured"
                     : "Add GEMINI_API_KEY"}

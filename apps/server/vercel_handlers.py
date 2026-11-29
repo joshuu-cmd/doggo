@@ -3,7 +3,7 @@ import os
 from http.server import BaseHTTPRequestHandler
 
 from .chat_service import question_model, respond_to_prompt
-from .gemini_service import GeminiError
+from .gemini_service import ai_model_enabled, GeminiError
 from .web_search import WebSearchError
 
 
@@ -35,6 +35,7 @@ class HealthHandler(JsonHandler):
                 "python": sys.version.split()[0],
                 "trained_intents": len(question_model.entries),
                 "model_configured": bool(os.environ.get("GEMINI_API_KEY")),
+                "model_enabled": ai_model_enabled(),
                 "web_search_configured": bool(os.environ.get("TAVILY_API_KEY")),
             },
         )

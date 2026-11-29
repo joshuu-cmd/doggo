@@ -1,3 +1,4 @@
+import os
 import unittest
 from unittest.mock import patch
 
@@ -44,7 +45,7 @@ class WebSearchTests(unittest.TestCase):
     def test_does_not_search_for_a_bedtime_statement(self):
         self.assertFalse(should_search("I'm going to sleep", "unknown"))
 
-        with patch(
+        with patch.dict(os.environ, {"AI_MODEL_ENABLED": "true"}), patch(
             "apps.server.chat_service.generate_reply",
             return_value="Sleep well!",
         ):

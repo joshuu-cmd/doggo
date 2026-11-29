@@ -24,6 +24,12 @@ class GeminiError(Exception):
     pass
 
 
+def ai_model_enabled() -> bool:
+    return os.environ.get("AI_MODEL_ENABLED", "").strip().lower() in {
+        "1", "true", "yes", "on",
+    }
+
+
 def _extract_response_text(data: object) -> str:
     if not isinstance(data, dict):
         raise GeminiError("Gemini returned an invalid response.")

@@ -1,3 +1,4 @@
+import os
 import unittest
 from unittest.mock import patch
 
@@ -5,6 +6,11 @@ from apps.server.chat_service import respond_to_prompt
 
 
 class ConversationMemoryTests(unittest.TestCase):
+    def setUp(self):
+        enabled = patch.dict(os.environ, {"AI_MODEL_ENABLED": "true"})
+        enabled.start()
+        self.addCleanup(enabled.stop)
+
     def test_routes_poem_requests_directly_to_ai_generation(self):
         history = [{"role": "user", "content": "I like dogs."}]
         with patch(
@@ -166,6 +172,34 @@ class ConversationMemoryTests(unittest.TestCase):
                     response = respond_to_prompt(prompt)
                 self.assertEqual(response["intent"], expected_intent)
                 self.assertEqual(response["response"], "A generated explanation.")
+
+
+class LocalModeTests(unittest.TestCase):
+    def test_uses_trained_answer_without_calling_ai(self):
+        with patch.dict(os.environ, {"AI_MODEL_ENABLED": "false"}), patch(
+            "apps.server.chat_service.generate_reply",
+            side_effect=AssertionError("AI model must stay disabled"),
+        ):
+            response = respond_to_prompt("What is a logic gate?")
+
+        self.assertEqual(response["intent"], "logic_gates")
+        self.assertTrue(response["response"])
+
+    def test_returns_search_results_without_calling_ai(self):
+        sources = [{"title": "Search result", "url": "https://example.com"}]
+        with patch.dict(os.environ, {"AI_MODEL_ENABLED": "false"}), patch(
+            "apps.server.chat_service.search_web",
+            return_value=("A result from web search.", sources),
+        ) as search, patch(
+            "apps.server.chat_service.generate_reply",
+            side_effect=AssertionError("AI model must stay disabled"),
+        ):
+            response = respond_to_prompt("Who is the current president?")
+
+        self.assertEqual(response["intent"], "web_search")
+        self.assertEqual(response["response"], "A result from web search.")
+        self.assertEqual(response["sources"], sources)
+        search.assert_called_once_with("Who is the current president?")
 
 
 if __name__ == "__main__":
