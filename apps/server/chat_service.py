@@ -1,7 +1,7 @@
 import re
 
 from .model import CommonQuestionModel, normalize
-from .openai_service import generate_reply
+from .gemini_service import generate_reply
 from .web_search import search_web, should_search
 
 question_model = CommonQuestionModel()

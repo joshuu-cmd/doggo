@@ -598,8 +598,8 @@ export default function Dashboard() {
                 : health.status !== "online"
                   ? "Backend unavailable"
                   : health.model_configured
-                    ? "GPT configured"
-                    : "Add OPENAI_API_KEY"}
+                    ? "Gemini configured"
+                    : "Add GEMINI_API_KEY"}
               {health?.status === "online" &&
                 (health.web_search_configured ? " · Web search ready" : " · Add Tavily key")}
             </span>
