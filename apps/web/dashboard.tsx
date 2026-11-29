@@ -35,6 +35,7 @@ type ConversationState = {
 };
 
 const CONVERSATIONS_STORAGE_KEY = "doggo-conversations-v1";
+const ACTIVE_CONVERSATION_SESSION_KEY = "doggo-active-conversation-v1";
 
 function isSource(value: unknown): value is Source {
   return (
@@ -97,9 +98,20 @@ function loadConversationState(): ConversationState {
       conversations.length === parsed.length
         ? null
         : "Some saved conversations could not be loaded.";
+    let activeConversationId: string | null = null;
+    try {
+      const tabConversationId = window.sessionStorage.getItem(
+        ACTIVE_CONVERSATION_SESSION_KEY,
+      );
+      if (conversations.some((conversation) => conversation.id === tabConversationId)) {
+        activeConversationId = tabConversationId;
+      }
+    } catch (error) {
+      console.warn("Could not restore this tab's active conversation.", error);
+    }
     return {
       conversations,
-      activeConversationId: conversations[0]?.id ?? null,
+      activeConversationId,
       storageWarning,
     };
   } catch {
@@ -281,6 +293,21 @@ export default function Dashboard() {
       }));
     }
   }, [chatState.storageWarning, conversations]);
+
+  useEffect(() => {
+    try {
+      if (chatState.activeConversationId) {
+        window.sessionStorage.setItem(
+          ACTIVE_CONVERSATION_SESSION_KEY,
+          chatState.activeConversationId,
+        );
+      } else {
+        window.sessionStorage.removeItem(ACTIVE_CONVERSATION_SESSION_KEY);
+      }
+    } catch (error) {
+      console.warn("Could not save this tab's active conversation.", error);
+    }
+  }, [chatState.activeConversationId]);
 
   useEffect(() => {
     fetch("/api/health")
