@@ -1,4 +1,4 @@
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, Fragment, KeyboardEvent, useEffect, useRef, useState } from "react";
 import "./styles.css";
 
 type Health = {
@@ -166,8 +166,15 @@ function FormattedMessage({ content }: { content: string }) {
 
         const lines = block.split("\n");
         const heading = lines[0].match(/^(#{1,3})\s+(.+)$/);
-        if (heading && lines.length === 1) {
-          return <h3 key={blockIndex}>{renderInline(heading[2])}</h3>;
+        if (heading) {
+          return (
+            <Fragment key={blockIndex}>
+              <h3>{renderInline(heading[2])}</h3>
+              {lines.length > 1 && (
+                <FormattedMessage content={lines.slice(1).join("\n")} />
+              )}
+            </Fragment>
+          );
         }
 
         const unorderedItems = lines.map((line) => line.match(/^\s*[-*+]\s+(.+)$/));

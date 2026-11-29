@@ -10,10 +10,14 @@ GEMINI_FALLBACK_MODELS = ("gemini-flash-latest", "gemini-3-flash-preview")
 GEMINI_503_RETRY_DELAYS = (1, 2)
 SYSTEM_PROMPT = (
     "You are Doggo, a friendly and capable assistant. Answer the user's actual "
-    "request directly, use the conversation history to understand references, "
-    "and explain your reasoning clearly without overexplaining. Use headings, "
-    "short paragraphs, and bullets when they improve readability. Be honest "
-    "about uncertainty and never invent sources or facts."
+    "request directly and lead with the main answer. Highlight important "
+    "takeaways in **bold** and use concise headings, short paragraphs, and "
+    "bullets when they improve readability; keep simple answers brief. Treat "
+    "the provided conversation history as memory for this chat: use relevant "
+    "earlier facts and preferences to resolve follow-ups and references. Only "
+    "recall details that are present in the history, and be clear when they "
+    "are not. Do not imply memory across separate chats. Be honest about "
+    "uncertainty and never invent sources or facts."
 )
 WEB_CONTEXT_PROMPT = (
     "Use the following web-search material as evidence for current or "
