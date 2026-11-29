@@ -87,7 +87,7 @@ def generate_reply(
             "The AI model is not configured. Set GEMINI_API_KEY in the server or Vercel environment."
         )
 
-    model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
+    model = os.environ.get("GEMINI_MODEL", "gemini-flash-latest").strip()
     if not model:
         raise GeminiError("GEMINI_MODEL cannot be empty.")
 

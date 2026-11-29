@@ -72,7 +72,7 @@ class GeminiServiceTests(unittest.TestCase):
         self.assertIn("decoder", answer)
         request = open_url.call_args.args[0]
         payload = json.loads(request.data)
-        self.assertTrue(request.full_url.endswith("/gemini-3.8-flash:generateContent"))
+        self.assertTrue(request.full_url.endswith("/gemini-flash-latest:generateContent"))
         self.assertEqual(request.get_header("X-goog-api-key"), "test-key")
         self.assertEqual(payload["contents"][-3]["role"], "user")
         self.assertEqual(payload["contents"][-2]["role"], "model")
