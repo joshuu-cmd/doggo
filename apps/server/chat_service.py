@@ -23,6 +23,10 @@ SUMMARIZE_CONVERSATION = re.compile(
 CORRECTION_PATTERN = re.compile(
     r"^(?:i mean|i meant|no i mean|no i meant|what i meant was|i was asking about)\b"
 )
+CREATIVE_REQUEST = re.compile(
+    r"\b(?:write|compose|generate|create|draft)\b.{0,80}\b"
+    r"(?:poem|poetry|story|song|lyrics|haiku|rhyme|fiction|script|joke)\b"
+)
 QUESTION_START = re.compile(r"^(who|what|when|where|why|how|which|whose)\b")
 NAME_PATTERN = re.compile(
     r"\b(?:my name is|my name's|you can call me|call me|i go by|"
@@ -183,6 +187,20 @@ def respond_to_prompt(
             "response": recalled_response,
             "confidence": 1.0,
             "intent": "conversation_recall",
+            "user_name": user_name,
+        }
+
+    if CREATIVE_REQUEST.search(normalize(prompt)):
+        response = generate_reply(
+            prompt,
+            conversation_history,
+            user_name=user_name,
+        )
+        return {
+            "response": response,
+            "confidence": 1.0,
+            "intent": "creative_generation",
+            "sources": [],
             "user_name": user_name,
         }
 

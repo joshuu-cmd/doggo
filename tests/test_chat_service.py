@@ -5,6 +5,32 @@ from apps.server.chat_service import respond_to_prompt
 
 
 class ConversationMemoryTests(unittest.TestCase):
+    def test_routes_poem_requests_directly_to_ai_generation(self):
+        history = [{"role": "user", "content": "I like dogs."}]
+        with patch(
+            "apps.server.chat_service.generate_reply",
+            return_value="A short poem about a dog.",
+        ) as generate, patch(
+            "apps.server.chat_service.question_model.answer"
+        ) as answer, patch(
+            "apps.server.chat_service.search_web"
+        ) as search:
+            response = respond_to_prompt(
+                "Generate a simple poem",
+                user_name="Sam",
+                conversation_history=history,
+            )
+
+        self.assertEqual(response["intent"], "creative_generation")
+        self.assertEqual(response["response"], "A short poem about a dog.")
+        generate.assert_called_once_with(
+            "Generate a simple poem",
+            history,
+            user_name="Sam",
+        )
+        answer.assert_not_called()
+        search.assert_not_called()
+
     def test_acknowledges_user_wellbeing_follow_up(self):
         history = [
             {
