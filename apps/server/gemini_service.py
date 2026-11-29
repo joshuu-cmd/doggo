@@ -59,7 +59,7 @@ def generate_reply(
             "The AI model is not configured. Set GEMINI_API_KEY in the server or Vercel environment."
         )
 
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
     if not model:
         raise GeminiError("GEMINI_MODEL cannot be empty.")
 
@@ -104,6 +104,11 @@ def generate_reply(
         if error.code == 429:
             raise GeminiError(
                 "Gemini rate limit or usage quota reached. Check the Google AI Studio account and try again."
+            ) from error
+        if error.code == 404:
+            raise GeminiError(
+                f"Gemini model {model!r} was not found or does not support generateContent. "
+                "Check the GEMINI_MODEL setting."
             ) from error
         raise GeminiError(
             f"The AI model request failed with status {error.code}. Please try again."

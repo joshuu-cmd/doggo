@@ -33,7 +33,8 @@ class GeminiServiceTests(unittest.TestCase):
         ]
         with patch.dict(
             os.environ,
-            {"GEMINI_API_KEY": "test-key", "GEMINI_MODEL": "test-model"},
+            {"GEMINI_API_KEY": "test-key"},
+            clear=True,
         ), patch(
             "apps.server.gemini_service.urlopen",
             return_value=FakeResponse(),
@@ -48,7 +49,7 @@ class GeminiServiceTests(unittest.TestCase):
         self.assertIn("decoder", answer)
         request = open_url.call_args.args[0]
         payload = json.loads(request.data)
-        self.assertTrue(request.full_url.endswith("/test-model:generateContent"))
+        self.assertTrue(request.full_url.endswith("/gemini-3.8-flash:generateContent"))
         self.assertEqual(request.get_header("X-goog-api-key"), "test-key")
         self.assertEqual(payload["contents"][-3]["role"], "user")
         self.assertEqual(payload["contents"][-2]["role"], "model")
