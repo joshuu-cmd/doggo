@@ -92,6 +92,7 @@ button {
   background: transparent;
   color: #c7c7cc;
   border-radius: 8px;
+  position: fixed;
 }
 
 .sidebar-close,
