@@ -708,7 +708,7 @@ export default function Dashboard() {
               </div>
               <div className="message-content">
                 <div className="message-author">Doggo</div>
-                <div className="typing" aria-label="Doggo is thinking">
+                <div className="typing" aria-label="Doggo cracking">
                   <span></span><span></span><span></span>
                 </div>
               </div>

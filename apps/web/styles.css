@@ -92,7 +92,6 @@ button {
   background: transparent;
   color: #c7c7cc;
   border-radius: 8px;
-  position: fixed;
 }
 
 .sidebar-close,
@@ -249,7 +248,8 @@ button {
   align-items: center;
   padding: 0 18px;
   border-bottom: 1px solid transparent;
-  position: relative;
+  position: fixed;
+  top: 0;
 }
 
 .model-picker {
